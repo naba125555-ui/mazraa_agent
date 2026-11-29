@@ -1,0 +1,73 @@
+name: Install the published ARM64 release on Android
+on:
+  push:
+    branches: [codex/native-apk-verification]
+    paths: ['.github/workflows/install-android-release.yml', 'tool/verify_native_install.py']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 13
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: mazraa-agent-arm64
+          path: published
+          run-id: 45928483912
+          github-token: ${{ github.token }}
+      - name: Verify the exact released APK
+        shell: bash
+        run: |
+          apk="$(find published -name app-arm64-v8a-release.apk -type f -print -quit)"
+          test -s "$apk"
+          expected="$(find published -name SHA256.txt -type f -exec awk 'NR==1 {print $1}' {} \;)"
+          test "$expected" = 7fb51c2558a60b477a2b9faf3b7ac060f251e28176c06eaca6d80f0798e6e676
+          printf '%s  %s\n' "$expected" "$apk" | sha256sum -c -
+          echo "MAZRAA_APK=$PWD/$apk" >> "$GITHUB_ENV"
+          mkdir -p android-evidence
+          echo "$expected" > android-evidence/apk-sha256.txt
+      - name: Boot Android 11 and install the signed ARM64 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          image='system-images;android-30;google_apis;x86_64'
+          sdkmanager --install emulator "$image"
+          echo no | avdmanager create avd --force --name mazraa-release --package "$image"
+          log="$RUNNER_TEMP/mazraa-android.log"
+          emulator -avd mazraa-release -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 -cores 2 > "$log" 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          export ANDROID_SERIAL=emulator-5554
+          if ! timeout 190 bash -c 'adb wait-for-device; until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done'; then
+            tail -35 "$log"
+            exit 1
+          fi
+          adb shell getprop ro.product.cpu.abilist | tee android-evidence/android-abis.txt
+          adb shell getprop ro.build.version.release | tee android-evidence/android-version.txt
+          adb shell wm size 810x1755
+          adb shell wm density 315
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell input keyevent 82
+          adb install "$MAZRAA_APK" | tee android-evidence/install.txt
+          adb shell pm path com.mazraa.agent | tee -a android-evidence/install.txt
+          adb shell am start -W -n com.mazraa.agent/.MainActivity | tee android-evidence/launch.txt
+          grep -q 'Status: ok' android-evidence/launch.txt
+          python3 tool/verify_native_install.py
+      - name: Save installation and interaction evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mazraa-native-release-evidence
+          path: android-evidence/
+          if-no-files-found: warn
+          retention-days: 14
