@@ -7,6 +7,7 @@ import 'blueprint/inputs.dart';
 import 'blueprint/route_layouts.dart';
 import 'blueprint/route_workspace.dart';
 import 'blueprint/review_states.dart';
+import 'blueprint/confirmation_specs.dart';
 import 'blueprint/sheet_fields.dart';
 import 'blueprint/brand_art.dart';
 import 'blueprint/locale_labels.dart';
@@ -223,7 +224,31 @@ class _DesignPageState extends State<DesignPage> {
   }
   Future<void> confirm(String id) async {
     final title=uiText(blueprintConfirms[id]??id,widget.english);
-    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(icon:Icon(Icons.info_outline,color:accent),title:Text(title),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text(p.title(widget.english)),const SizedBox(height:12),Text(tr('هذه نافذة معاينة. لن تُرسل العملية أو تُغيّر أي بيانات في السيرفر.','Design review only. No request will be sent or server record changed.')),if(values.isNotEmpty)...[const SizedBox(height:12),Text(tr('المدخلات المحلية:','Local inputs:')),for(final x in values.entries.where((x)=>x.value.isNotEmpty&&!x.key.contains('كلمة المرور')&&!x.key.contains('رمز')&&!x.key.startsWith('BS09/')&&!x.key.startsWith('BS39/')&&!x.key.startsWith('BS44/')&&!x.key.startsWith('BS66/')).take(5))Text(x.value,maxLines:1,overflow:TextOverflow.ellipsis)]]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(tr('رجوع','Back'))),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(tr('معاينة التأكيد','Preview confirmation')))]));
+    final spec=confirmationSpecs[id];
+    String displayValue(String field){
+      // Only explicit local non-secret inputs, never substitute a guessed value.
+      final direct=values[field];
+      if(direct!=null&&direct.trim().isNotEmpty)return direct;
+      for(final entry in values.entries){
+        if(entry.key.endsWith('/$field')&&!entry.key.startsWith('BS09/')&&!entry.key.startsWith('BS39/')&&!entry.key.startsWith('BS44/')&&!entry.key.startsWith('BS66/')&&entry.value.trim().isNotEmpty)return entry.value;
+      }
+      return '—';
+    }
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+      scrollable:true,icon:Icon(Icons.fact_check_outlined,color:accent),title:Text(title),
+      content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Text(p.title(widget.english),style:Theme.of(c).textTheme.titleSmall),
+        const SizedBox(height:10),
+        if(spec!=null)...[
+          Text(widget.english?spec.en:spec.ar),
+          const SizedBox(height:12),
+          for(final f in spec.fields)DataLine(label:f,value:displayValue(f)),
+        ],
+        const SizedBox(height:10),
+        Text(tr('معاينة فقط؛ لن تُرسل العملية إلى السيرفر.','Preview only; no server request will be sent.'),style:Theme.of(c).textTheme.labelSmall),
+      ]),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(tr('رجوع','Back'))),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(tr('معاينة: ','Preview: ')+title))],
+    ));
     if(ok==true&&mounted){if(id=='D02')widget.onExit();else note(tr('انتهت المعاينة دون تنفيذ العملية','Preview finished without executing an operation'));}
   }
   Widget section(String title)=>Padding(padding:const EdgeInsets.only(top:16,bottom:9),child:Text(title,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)));
