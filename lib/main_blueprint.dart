@@ -9,6 +9,7 @@ import 'blueprint/route_workspace.dart';
 import 'blueprint/review_states.dart';
 import 'blueprint/confirmation_specs.dart';
 import 'blueprint/record_layout_preview.dart';
+import 'blueprint/calendar_media.dart';
 import 'blueprint/sheet_fields.dart';
 import 'blueprint/brand_art.dart';
 import 'blueprint/locale_labels.dart';
@@ -352,10 +353,10 @@ class _DesignPageState extends State<DesignPage> {
     section(tr('سياق الحالة','Case context')),links(preview:true),
   ]);
   Widget reportBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[hero(),section(tr('المؤشرات','Indicators')),metrics(),section(tr('الاتجاه الزمني','Time trend')),panel(SizedBox(height:140,child:Center(child:Text(tr('لا توجد سلسلة زمنية محملة','No time series loaded'))))),section(tr('السجلات المرتبطة','Related records')),links(preview:true)]);
-  Widget calendarBody()=>Column(children:[CalendarDatePicker(initialDate:DateTime.now(),firstDate:DateTime(2020),lastDate:DateTime(2100),onDateChanged:(d)=>setState(()=>values['date']=d.toIso8601String())),empty(tr('الزيارات المقررة','Scheduled visits'),tr('لا مواعيد محملة','No appointments loaded')),const SizedBox(height:14),links(preview:true)]);
+  Widget calendarBody()=>VisitCalendarPreview(english:widget.english,onSchedule:()=>open('V16'),onVisit:()=>open('V17'));
   Widget specialBody()=>switch(p.id){
     'G09'=>Column(children:[Card(child:ListTile(title:Text(tr('اللغة','Language')),subtitle:Text(widget.english?'English':'العربية'),onTap:()=>sheet('BS01'),leading:const Icon(Icons.language))),const SizedBox(height:8),Card(child:ListTile(title:Text(tr('المظهر','Appearance')),subtitle:Text(widget.mode.name),onTap:()=>sheet('BS08'),leading:const Icon(Icons.dark_mode_outlined)))]),
-    'G15'=>empty(tr('عارض الوسائط','Media viewer'),tr('اختر مرفقًا مصرحًا به عند الربط.','Choose an authorized attachment after integration.'),icon:Icons.image_outlined),
+    'G15'=>MediaViewerPreview(english:widget.english,onPick:()=>sheet('BS07')),
     'G16'=>Column(children:[Container(height:240,decoration:BoxDecoration(color:Colors.black87,borderRadius:BorderRadius.circular(20)),child:const Center(child:Icon(Icons.qr_code_scanner_rounded,color:Colors.white70,size:128))),const SizedBox(height:12),OutlinedButton(onPressed:()=>sheet('BS13'),child:Text(tr('إدخال يدوي','Manual entry')))]),
     _=>detailBody(),
   };
