@@ -3,6 +3,7 @@ import 'catalog.dart';
 import 'overlays.dart';
 import 'inputs.dart';
 import 'route_layouts.dart';
+import 'locale_labels.dart';
 
 /// Task-specific presentation: record facts remain read-only, selections open
 /// sheets, and execution remains a labelled local preview.
@@ -22,8 +23,8 @@ class _RouteWorkspaceState extends State<RouteWorkspace> {
  ThemeData get theme=>Theme.of(context);
  Map<String,String> get values=>widget.values;
  Widget card(Widget child)=>Card(child:Padding(padding:const EdgeInsets.all(16),child:child));
- Widget heading(String text,IconData icon)=>Padding(padding:const EdgeInsets.only(bottom:12),child:Row(children:[Icon(icon,color:accent,size:20),const SizedBox(width:8),Expanded(child:Text(text,style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)))]));
- Widget line(String label)=>Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:Text(label,style:theme.textTheme.bodyMedium)),const SizedBox(width:8),const Text('—',style:TextStyle(fontWeight:FontWeight.w700))]));
+ Widget heading(String text,IconData icon)=>Padding(padding:const EdgeInsets.only(bottom:12),child:Row(children:[Icon(icon,color:accent,size:20),const SizedBox(width:8),Expanded(child:Text(uiText(text,widget.english),style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)))]));
+ Widget line(String label)=>Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:Text(uiText(label,widget.english),style:theme.textTheme.bodyMedium)),const SizedBox(width:8),const Text('—',style:TextStyle(fontWeight:FontWeight.w700))]));
  bool action(String token)=>token.startsWith('@')||token.startsWith('>')||token.startsWith('!');
  String idOf(String token)=>token.substring(1);
  String labelOf(String token){
@@ -40,7 +41,7 @@ class _RouteWorkspaceState extends State<RouteWorkspace> {
  }
  Widget actionTile(String token){
    final id=idOf(token);
-   final title=labelOf(token);
+   final title=uiText(labelOf(token),widget.english);
    if(token.startsWith('!'))return Padding(padding:const EdgeInsets.only(top:8),child:SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>invoke(token),icon:const Icon(Icons.fact_check_outlined),label:Text(title,textAlign:TextAlign.center))));
    final sheet=token.startsWith('@');
    return Padding(padding:const EdgeInsets.only(top:6),child:Material(color:theme.colorScheme.surfaceContainerLow,borderRadius:BorderRadius.circular(13),child:ListTile(
@@ -58,9 +59,9 @@ class _RouteWorkspaceState extends State<RouteWorkspace> {
    if(token.startsWith('?')){
      final options=idOf(token).split('/');final label=options.first;
      return Padding(padding:const EdgeInsets.only(bottom:12,top:4),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-       Text(label,style:theme.textTheme.labelLarge),
+       Text(uiText(label,widget.english),style:theme.textTheme.labelLarge),
        const SizedBox(height:6),
-       Wrap(spacing:7,runSpacing:6,children:options.skip(1).map((v)=>ChoiceChip(label:Text(v),selected:values[label]==v,onSelected:(selected)=>setState(()=>selected?values[label]=v:values.remove(label)))).toList()),
+       Wrap(spacing:7,runSpacing:6,children:options.skip(1).map((v)=>ChoiceChip(label:Text(uiText(v,widget.english)),selected:values[label]==v,onSelected:(selected)=>setState(()=>selected?values[label]=v:values.remove(label)))).toList()),
      ]));
    }
    final label=token.startsWith('+')?idOf(token):token;
@@ -71,12 +72,12 @@ class _RouteWorkspaceState extends State<RouteWorkspace> {
    final opts=block.items;
    return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
      heading(block.title,Icons.filter_list_rounded),
-     SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[for(final opt in opts)Padding(padding:const EdgeInsetsDirectional.only(end:7),child:ChoiceChip(label:Text(opt),selected:(values[key]??opts.first)==opt,onSelected:(_)=>setState(()=>values[key]=opt)))])),
+     SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[for(final opt in opts)Padding(padding:const EdgeInsetsDirectional.only(end:7),child:ChoiceChip(label:Text(uiText(opt,widget.english)),selected:(values[key]??opts.first)==opt,onSelected:(_)=>setState(()=>values[key]=opt)))])),
    ]);
  }
  Widget emptyState(String text,IconData icon)=>Padding(padding:const EdgeInsets.symmetric(vertical:18),child:Column(children:[
    Icon(icon,size:39,color:accent.withAlpha(145)),const SizedBox(height:8),
-   Text(text,textAlign:TextAlign.center,style:theme.textTheme.bodyMedium?.copyWith(fontWeight:FontWeight.w600)),
+   Text(uiText(text,widget.english),textAlign:TextAlign.center,style:theme.textTheme.bodyMedium?.copyWith(fontWeight:FontWeight.w600)),
    const SizedBox(height:3),Text(tr('بانتظار البيانات المصرح بها','Awaiting authorized records'),textAlign:TextAlign.center,style:theme.textTheme.bodySmall),
  ]));
  Widget table(UiBlock block){
@@ -84,7 +85,7 @@ class _RouteWorkspaceState extends State<RouteWorkspace> {
    return card(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
      heading(block.title,Icons.table_rows_outlined),
      LayoutBuilder(builder:(c,s)=>SingleChildScrollView(scrollDirection:Axis.horizontal,child:ConstrainedBox(constraints:BoxConstraints(minWidth:s.maxWidth),child:Table(defaultColumnWidth:const IntrinsicColumnWidth(),border:TableBorder(horizontalInside:BorderSide(color:theme.colorScheme.outlineVariant)),children:[
-       TableRow(decoration:BoxDecoration(color:accent.withAlpha(15)),children:[for(final f in labels)Padding(padding:const EdgeInsets.symmetric(horizontal:10,vertical:10),child:Text(f,style:theme.textTheme.labelMedium?.copyWith(fontWeight:FontWeight.w800)))]),
+       TableRow(decoration:BoxDecoration(color:accent.withAlpha(15)),children:[for(final f in labels)Padding(padding:const EdgeInsets.symmetric(horizontal:10,vertical:10),child:Text(uiText(f,widget.english),style:theme.textTheme.labelMedium?.copyWith(fontWeight:FontWeight.w800)))]),
      ])))),
      emptyState(tr('لا سجلات محملة','No records loaded'),Icons.inbox_outlined),
      ...block.items.where(action).map(actionTile),
@@ -94,7 +95,7 @@ class _RouteWorkspaceState extends State<RouteWorkspace> {
    heading(block.title,Icons.route_outlined),
    for(var i=0;i<block.items.length;i++)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
      Column(children:[Container(width:29,height:29,alignment:Alignment.center,decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:accent.withAlpha(120)),color:accent.withAlpha(12)),child:Text('${i+1}',style:TextStyle(color:accent,fontWeight:FontWeight.w700))),if(i<block.items.length-1)Container(width:1,height:23,color:theme.colorScheme.outlineVariant)]),
-     const SizedBox(width:12),Expanded(child:Padding(padding:const EdgeInsets.only(top:3,bottom:14),child:Text(block.items[i],style:theme.textTheme.bodyMedium))),
+     const SizedBox(width:12),Expanded(child:Padding(padding:const EdgeInsets.only(top:3,bottom:14),child:Text(uiText(block.items[i],widget.english),style:theme.textTheme.bodyMedium))),
    ]),
    Text(tr('المراحل الممكنة؛ لا حالة فعلية محددة','Possible stages; no actual state selected'),style:theme.textTheme.bodySmall),
  ]));
