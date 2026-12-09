@@ -8,6 +8,7 @@ import 'blueprint/route_layouts.dart';
 import 'blueprint/route_workspace.dart';
 import 'blueprint/review_states.dart';
 import 'blueprint/confirmation_specs.dart';
+import 'blueprint/record_layout_preview.dart';
 import 'blueprint/sheet_fields.dart';
 import 'blueprint/brand_art.dart';
 import 'blueprint/locale_labels.dart';
@@ -131,7 +132,7 @@ class _IntroState extends State<Intro> {
       const SizedBox(height:28),Text(widget.english?namesEn[i]:names[i],textAlign:TextAlign.center,style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w800)),const SizedBox(height:10),Text(widget.english?descriptionsEn[i]:descriptions[i],textAlign:TextAlign.center,style:Theme.of(context).textTheme.bodyLarge),
     ]))),
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(3,(i)=>AnimatedContainer(duration:const Duration(milliseconds:200),margin:const EdgeInsets.all(4),width:i==page?30:8,height:8,decoration:BoxDecoration(color:i==page?green:Theme.of(context).colorScheme.outlineVariant,borderRadius:BorderRadius.circular(6))))),
-    const SizedBox(height:18),SizedBox(width:double.infinity,child:FilledButton(onPressed:page==2?widget.onDone:()=>controller.nextPage(duration:const Duration(milliseconds:260),curve:Curves.easeOut),child:Text(page==2?(widget.english?'Get started':'ابدأ'):(widget.english?'Next':'التالي')))),
+    const SizedBox(height:18),Row(children:[if(page>0)...[Expanded(child:OutlinedButton(onPressed:()=>controller.previousPage(duration:const Duration(milliseconds:260),curve:Curves.easeOut),child:Text(widget.english?'Back':'السابق'))),const SizedBox(width:8)],Expanded(child:FilledButton(onPressed:page==2?widget.onDone:()=>controller.nextPage(duration:const Duration(milliseconds:260),curve:Curves.easeOut),child:Text(page==2?(widget.english?'Get started':'ابدأ'):(widget.english?'Next':'التالي'))))]),
   ])))));
 }
 class SignIn extends StatefulWidget {
@@ -150,6 +151,7 @@ class _SignInState extends State<SignIn> {
     Align(alignment:AlignmentDirectional.centerEnd,child:TextButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(tr('استعادة الوصول','Recover access'))),body:Padding(padding:const EdgeInsets.all(20),child:Column(children:[PreviewNotice(english:widget.english),const SizedBox(height:16),TextField(decoration:InputDecoration(labelText:tr('البريد الإلكتروني','Email'))),const SizedBox(height:16),FilledButton(onPressed:null,child:Text(tr('إرسال','Send')))]))))),child:Text(tr('نسيت كلمة المرور؟','Forgot password?')))),
     FilledButton(onPressed:null,child:Text(tr('تسجيل الدخول','Sign in'))),const SizedBox(height:16),PreviewNotice(english:widget.english),const SizedBox(height:10),
     OutlinedButton.icon(onPressed:widget.onPreview,icon:const Icon(Icons.visibility_outlined),label:Text(tr('معاينة الواجهات دون تسجيل دخول','Preview interfaces without signing in'))),
+    TextButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(tr('الدعم والمساعدة','Help & support'))),body:ListView(padding:const EdgeInsets.all(18),children:[PreviewNotice(english:widget.english),const SizedBox(height:12),Text(tr('إذا لم تتمكن من الدخول فتواصل مع إدارة المؤسسة لتأكيد حالة الحساب والتفويض.','If you cannot sign in, contact your organization to verify account eligibility and delegation.'))])))),icon:const Icon(Icons.help_outline),label:Text(tr('الدعم والمساعدة','Help & support'))),
   ]))));
 }
 class Eligibility extends StatelessWidget {
@@ -372,7 +374,7 @@ class _DesignPageState extends State<DesignPage> {
     section(tr('الأصناف المتاحة','Available items')),
     panel(SizedBox(height:170,child:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.inventory_2_outlined,size:56,color:accent),const SizedBox(height:10),Text(tr('لم يتم تحميل المنتجات','Products not loaded')),Text(tr('سيعرض الكتالوج الصور والأسعار والكميات بعد الربط.','Images, prices and quantities require integration.'),textAlign:TextAlign.center,style:Theme.of(context).textTheme.bodySmall)])))),
     const SizedBox(height:16),panel(Row(children:[const Icon(Icons.shopping_basket_outlined),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr('سلة البيع','Cart'),style:const TextStyle(fontWeight:FontWeight.bold)),Text(tr('لا أصناف مضافة','No added items'))])),TextButton(onPressed:()=>open('B03'),child:Text(tr('فتح السلة','Open cart')))])),
-    const SizedBox(height:12),FilledButton.icon(onPressed:()=>open('B03'),icon:const Icon(Icons.shopping_cart_checkout),label:Text(tr('معاينة إتمام البيع','Preview checkout'))),
+    const SizedBox(height:12),TextButton(onPressed:()=>open('B07'),child:Text(tr('معاينة تفاصيل الصنف','Preview item details'))),FilledButton.icon(onPressed:()=>open('B03'),icon:const Icon(Icons.shopping_cart_checkout),label:Text(tr('معاينة إتمام البيع','Preview checkout'))),
   ]);
   Widget checkoutBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     scopeCard(),section(tr('العميل','Customer')),
@@ -383,6 +385,8 @@ class _DesignPageState extends State<DesignPage> {
     panel(Column(children:[ListTile(title:Text(tr('الخصم','Discount')),leading:const Icon(Icons.percent),onTap:()=>sheet('BS17'),trailing:const Icon(Icons.chevron_right)),const Divider(),ListTile(title:Text(tr('طريقة الدفع','Payment method')),leading:const Icon(Icons.payments_outlined),onTap:()=>sheet('BS18'),trailing:const Icon(Icons.chevron_right)),const Divider(),for(final f in ['الإجمالي','الضريبة','المدفوع','المتبقي']) DataLine(label:f)])),
     const SizedBox(height:12),FilledButton(onPressed:()=>confirm('D09'),child:Text(tr('معاينة تأكيد البيع','Preview sale confirmation'))),
     TextButton(onPressed:()=>open('B04D'),child:Text(tr('معاينة تصميم الفاتورة','Preview invoice design'))),
+    OutlinedButton.icon(onPressed:()=>open('B05'),icon:const Icon(Icons.receipt_long_outlined),label:Text(tr('معاينة مسار عرض السعر','Preview quotation workflow'))),
+    TextButton(onPressed:()=>open('B25'),child:Text(tr('الوردية النقدية','Cash shift'))),
   ]);
   Widget inventoryBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     scopeCard(),section(tr('حالة المخزون','Stock health')),
@@ -428,6 +432,8 @@ class _DesignPageState extends State<DesignPage> {
       body:SafeArea(top:false,child:ListView(key:PageStorageKey('preview-${p.id}'),padding:const EdgeInsets.fromLTRB(16,8,16,24),children:[
         PreviewNotice(english:widget.english),const SizedBox(height:14),
         PreviewStateBody(state:previewState,english:widget.english,onReset:()=>setState(()=>previewState=PreviewState.unloaded),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          if(previewState==PreviewState.content&&recordLayouts.containsKey(p.id))...[RecordLayoutPreview(id:p.id,english:widget.english,accent:accent,onSheet:sheet,onOpen:open),const SizedBox(height:12)],
+          if(previewState==PreviewState.content&&(p.id=='V04'||p.id=='V05'))...[ConversationLayoutPreview(english:widget.english,ai:p.id=='V05'),const SizedBox(height:12)],
           bodyForPage(),
           if(!routeLayouts.containsKey(p.id)&&p.sheets.isNotEmpty)...[section(tr('الإطارات والإجراءات','Sheets & actions')),sheets()],
           if(!routeLayouts.containsKey(p.id)&&p.confirms.isNotEmpty&&(p.kind!='wizard'||selected==steps.length-1))...[section(tr('نوافذ التأكيد','Confirmations')),actions()],
