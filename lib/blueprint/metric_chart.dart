@@ -21,16 +21,17 @@ class MetricChart extends StatelessWidget {
  bool valid(double? v)=>v!=null&&v.isFinite;
  bool get hasData=>categories.isNotEmpty&&series.isNotEmpty&&series.any((s)=>s.values.take(categories.length).any(valid));
  bool get categoryOnly=>const [MetricVisual.ring,MetricVisual.calendar,MetricVisual.horizontal,MetricVisual.steps].contains(visual);
- bool get validShape=>series.every((s)=>s.values.length==categories.length)&&(!categoryOnly||series.length==1)&&(!categoryOnly||series.first.values.every((v)=>!valid(v)||v!>=0));
+ bool get validShape=>series.every((s)=>s.values.length==categories.length)&&(!categoryOnly||series.length==1)&&(!categoryOnly||series.first.values.every((v)=>!valid(v)||v!>=0))&&(visual!=MetricVisual.ring||series.first.values.every(valid));
  @override Widget build(BuildContext context){
   final theme=Theme.of(context);
   final canDraw=hasData&&validShape;
-  final summary=canDraw?series.map((s)=>'${s.label}: ${List.generate(categories.length,(i)=>'${categories[i]}: ${valid(s.values[i])?s.values[i]!.toStringAsFixed(2):"—"}').join(", ")}').join("; "):emptyLabel;
+  final unavailable=hasData&&!validShape?(english?'Incomplete or incompatible chart data':'بيانات الرسم ناقصة أو غير متوافقة'):emptyLabel;
+  final summary=canDraw?series.map((s)=>'${s.label}: ${List.generate(categories.length,(i)=>'${categories[i]}: ${valid(s.values[i])?s.values[i]!.toStringAsFixed(2):"—"}').join(", ")}').join("; "):unavailable;
   return Semantics(label:summary,child:Container(
    decoration:BoxDecoration(color:theme.colorScheme.surfaceContainerLowest,borderRadius:BorderRadius.circular(14),border:Border.all(color:theme.colorScheme.outlineVariant)),
    padding:const EdgeInsets.all(10),
    child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    Expanded(child:canDraw?CustomPaint(painter:_MetricPainter(visual,categories,series,theme.colorScheme.outlineVariant,theme.colorScheme.onSurfaceVariant,Directionality.of(context)),size:Size.infinite):Center(child:Text(emptyLabel,textAlign:TextAlign.center))),
+    Expanded(child:canDraw?CustomPaint(painter:_MetricPainter(visual,categories,series,theme.colorScheme.outlineVariant,theme.colorScheme.onSurfaceVariant,Directionality.of(context)),size:Size.infinite):Center(child:Text(unavailable,textAlign:TextAlign.center))),
     if(canDraw)SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
      if(visual==MetricVisual.ring)for(var i=0;i<categories.length;i++)Padding(padding:const EdgeInsetsDirectional.only(end:12),child:Row(children:[Container(width:9,height:9,decoration:BoxDecoration(color:Color.lerp(series.first.color,theme.colorScheme.onSurfaceVariant,i/(categories.length+1)),shape:BoxShape.circle)),const SizedBox(width:4),Text(categories[i],style:theme.textTheme.labelSmall)])) else for(final s in series)Padding(padding:const EdgeInsetsDirectional.only(end:12),child:Row(children:[Container(width:9,height:9,decoration:BoxDecoration(color:s.color,shape:BoxShape.circle)),const SizedBox(width:4),Text(s.label,style:theme.textTheme.labelSmall)])),
     ])),
