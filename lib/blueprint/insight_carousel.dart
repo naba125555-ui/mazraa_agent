@@ -49,7 +49,7 @@ class _InsightCarouselState extends State<InsightCarousel>{
         ActionChip(avatar:const Icon(Icons.date_range_outlined,size:16),label:Text(tr('الفترة','Period')),onPressed:widget.onPeriod),
       ]),
       const SizedBox(height:8),
-      SizedBox(height:352+(MediaQuery.textScalerOf(context).scale(14)-14).clamp(0.0,70.0)*3,child:PageView.builder(controller:controller,itemCount:insights.length,onPageChanged:(v)=>setState(()=>index=v),itemBuilder:(c,i){
+      SizedBox(height:352+(MediaQuery.textScalerOf(context).scale(14)-14).clamp(0.0,70.0).toDouble()*3,child:PageView.builder(controller:controller,itemCount:insights.length,onPageChanged:(v)=>setState(()=>index=v),itemBuilder:(c,i){
         final item=insights[i];
         final snapshot=widget.snapshots[i];
         final labels=widget.english?item.enMetrics:item.arMetrics;
