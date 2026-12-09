@@ -102,7 +102,7 @@ class ContextAction {
 List<ContextAction> contextActions(BlueprintPage page){
  final result=<ContextAction>[
   const ContextAction('M01-copy','نسخ معرف السجل','Copy record ID',Icons.copy_outlined,enabled:false),
-  for(final id in page.links.take(3))ContextAction('>$id',blueprintById[id]!.ar,blueprintById[id]!.en,Icons.open_in_new),
+  for(final id in page.links.where((id)=>id!=page.id&&id!='G03'&&id!='G13'&&id!='G14'))ContextAction('>$id',blueprintById[id]!.ar,blueprintById[id]!.en,Icons.open_in_new),
  ];
  if(page.id=='G15'||page.id=='V04'||page.id=='V05'){
   result.addAll(const [
