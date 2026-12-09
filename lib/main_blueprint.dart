@@ -230,16 +230,53 @@ class _DesignPageState extends State<DesignPage> {
   Widget field(String name)=>Padding(padding:const EdgeInsets.only(bottom:12),child:BlueprintInput(key:ValueKey(name),label:name,value:values[name]??'',english:widget.english,onChanged:(v)=>values[name]=v));
   Widget hero()=>Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:LinearGradient(colors:[accent,Color.lerp(accent,Colors.black,.27)!],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(24)),child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr('مساحة العمل','WORKSPACE'),style:const TextStyle(color:Colors.white70,fontSize:12)),const SizedBox(height:6),Text(p.title(widget.english),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:23)),const SizedBox(height:8),Text(tr('إدارة العمل من مكان واحد','One place to manage your work'),style:const TextStyle(color:Colors.white70))])),Icon(pageIcon(p.id),size:65,color:Colors.white70)]));
   Widget metrics()=>LayoutBuilder(builder:(c,constraints)=>Wrap(spacing:10,runSpacing:10,children:[for(final f in p.fields) SizedBox(width:(constraints.maxWidth-10)/2,child:panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(pageIcon(p.id),color:accent,size:22),const SizedBox(height:12),const Text('—',style:TextStyle(fontSize:27,fontWeight:FontWeight.w800)),Text(f,style:Theme.of(context).textTheme.labelMedium)])))]));
+  Widget rootTile(String id)=>Card(child:InkWell(borderRadius:BorderRadius.circular(20),onTap:()=>open(id),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+    Container(width:42,height:42,decoration:BoxDecoration(color:sectionColor(id).withAlpha(20),borderRadius:BorderRadius.circular(12)),child:Icon(pageIcon(id),color:sectionColor(id))),
+    const SizedBox(height:8),
+    Text(blueprintById[id]!.title(widget.english),maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w700)),
+  ]))));
+  Widget rootGroup(String ar,String en,List<String> ids)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    section(tr(ar,en)),
+    LayoutBuilder(builder:(c,s)=>GridView.count(crossAxisCount:s.maxWidth>=600?4:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:s.maxWidth>=600?1.30:1.45,children:ids.map(rootTile).toList())),
+  ]);
+  Widget homeScope()=>Card(child:Column(children:[
+    ListTile(leading:Icon(Icons.warehouse_outlined,color:accent),title:Text(tr('نطاق العمل','Work scope')),subtitle:Text(tr('لا تفويض محمل','No delegation loaded')),trailing:const Icon(Icons.expand_more),onTap:()=>sheet('BS02')),
+    const Divider(height:1,indent:16,endIndent:16),
+    ListTile(leading:const Icon(Icons.medical_services_outlined),title:Text(tr('التوفر للاستشارات','Consultation availability')),subtitle:Text(tr('غير محدد · معاينة','Unspecified · preview')),trailing:const Icon(Icons.tune),onTap:()=>sheet('BS04')),
+  ]));
   Widget rootBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     hero(),const SizedBox(height:12),
-    if(p.id=='G06'||p.id=='B01'||p.id=='A01'||p.id=='V01') ...[
-      if(p.id=='G06'||p.id=='B01') Card(child:ListTile(leading:const Icon(Icons.warehouse_outlined),title:Text(tr('نطاق العمل','Work scope')),subtitle:Text(tr('لم يتصل الحساب بالسيرفر','No account connected')),trailing:const Icon(Icons.expand_more),onTap:()=>sheet('BS02'))),
-      section(tr('نظرة عامة','Overview')),metrics(),section(tr('الإجراء الرئيسي','Primary action')),
-      FilledButton.icon(onPressed:()=>open(p.id=='A01'?'A04':p.id=='V01'?'V02':'B02'),icon:Icon(p.id=='A01'?Icons.add_circle_outline:p.id=='V01'?Icons.chat_bubble_outline:Icons.point_of_sale_rounded),label:Text(p.id=='A01'?tr('إنشاء مزاد','Create auction'):p.id=='V01'?tr('الاستشارات','Consultations'):tr('نقطة البيع','Point of sale'))),
+    if(p.id=='G06')...[
+      homeScope(),
+      rootGroup('مساحات العمل','Workspaces',['B01','A01','V01']),
+      rootGroup('الإجراءات السريعة','Quick actions',['B02','A04','V02','G07']),
+      section(tr('ملخص العمل','Work overview')),
+      Card(child:Column(children:[
+        for(final pair in [('المبيعات','Sales','B36'),('المزادات','Auctions','A10'),('الاستشارات والميدان','Clinic & field','V23')])ListTile(leading:Icon(pageIcon(pair.$3),color:sectionColor(pair.$3)),title:Text(tr(pair.$1,pair.$2)),subtitle:Text(tr('لا بيانات للفترة','No period data')),trailing:const Icon(Icons.chevron_right),onTap:()=>open(pair.$3)),
+      ])),
+    ]else if(p.id=='B01')...[
+      scopeCard(),const SizedBox(height:12),FilledButton.icon(onPressed:()=>open('B02'),icon:const Icon(Icons.point_of_sale_rounded),label:Text(tr('نقطة البيع','Point of sale'))),
+      rootGroup('المبيعات والعملاء','Sales & customers',['B04','B05','B20','B17']),
+      rootGroup('المخزون والتوريد','Inventory & supply',['B06','B08','B11','B13']),
+      rootGroup('إدارة الفرع','Branch management',['B23','B29','B33','B36']),
+    ]else if(p.id=='A01')...[
+      FilledButton.icon(onPressed:()=>open('A04'),icon:const Icon(Icons.add_circle_outline),label:Text(tr('إنشاء مزاد','Create auction'))),
+      section(tr('حالات المزادات','Auction states')),metrics(),
+      rootGroup('إدارة المزادات','Auction management',['A02','A08','A10']),
+    ]else if(p.id=='V01')...[
+      Card(child:ListTile(leading:const Icon(Icons.medical_services_outlined),title:Text(tr('التوفر للاستشارات','Consultation availability')),subtitle:Text(tr('لم يتم تحميل الحالة','Not loaded')),onTap:()=>sheet('BS04'),trailing:const Icon(Icons.tune))),
+      rootGroup('العيادة','Clinic',['V02','V07','V10','V12R']),
+      rootGroup('الميدان','Field',['V13','V15','V19','V23']),
+    ]else if(p.id=='B23')...[
+      scopeCard(),section(tr('الأرصدة حسب العملة','Balances by currency')),
+      panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.account_balance_wallet_outlined),const SizedBox(height:10),Text(tr('لا صندوق محدد','No cashbox selected'),style:const TextStyle(fontWeight:FontWeight.w700)),const DataLine(label:'الرصيد'),const DataLine(label:'العملة')])),
+      rootGroup('الصندوق والوردية','Cashbox & shift',['B24','B25']),
+      rootGroup('المحاسبة','Accounting',['B26','B27','B28']),
     ]else if(p.id=='G08')...[
-      panel(Column(children:[const CircleAvatar(radius:32,child:Icon(Icons.person_outline,size:36)),const SizedBox(height:12),Text(tr('حساب الطبيب والوكيل','Doctor & agent account')),Text(tr('الهوية والتفويضات غير محملة','Identity & permissions not loaded'))])),
-    ],
-    section(tr('الخدمات','Services')),links(),
+      panel(Column(children:[const CircleAvatar(radius:32,child:Icon(Icons.person_outline,size:36)),const SizedBox(height:12),Text(tr('حساب الطبيب والوكيل','Doctor & agent account')),Text(tr('الهوية والتفويضات غير محملة','Identity & permissions not loaded')),TextButton.icon(onPressed:()=>sheet('BS06'),icon:const Icon(Icons.edit_outlined),label:Text(tr('تعديل الملف الشخصي','Edit profile')))])),
+      rootGroup('الحساب والإعدادات','Account & preferences',['G05','G09','G10','G11']),
+      rootGroup('الدعم والإدارة','Support & administration',['G12','G13']),
+    ]else links(),
   ]);
   Widget listBody({bool catalog=false})=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     TextField(decoration:InputDecoration(hintText:tr('بحث…','Search…'),prefixIcon:const Icon(Icons.search),suffixIcon:IconButton(onPressed:()=>sheet('BS05'),icon:const Icon(Icons.tune)))),
