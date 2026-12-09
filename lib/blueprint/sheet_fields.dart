@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'inputs.dart';
 import 'overlays.dart';
+import 'locale_labels.dart';
 
 /// Explicit local preview semantics for selection, record display and data entry.
 /// No actual identity, approval, permission or catalog value is fabricated.
@@ -69,16 +70,16 @@ class _SheetFieldsState extends State<SheetFields> {
    'BS66':{'الترخيص'},
    'BS71':{'الأهلية'},
  };
- Widget readLine(String field)=>Padding(padding:const EdgeInsets.symmetric(vertical:9),child:Row(children:[Expanded(child:Text(field)),const SizedBox(width:12),const Text('—',style:TextStyle(fontWeight:FontWeight.w700))]));
+ Widget readLine(String field)=>Padding(padding:const EdgeInsets.symmetric(vertical:9),child:Row(children:[Expanded(child:Text(uiText(field,widget.english))),const SizedBox(width:12),const Text('—',style:TextStyle(fontWeight:FontWeight.w700))]));
  Widget pickReference(String field)=>Padding(padding:const EdgeInsets.only(bottom:9),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-   Text(field,style:Theme.of(context).textTheme.labelLarge),
+   Text(uiText(field,widget.english),style:Theme.of(context).textTheme.labelLarge),
    const SizedBox(height:5),
    TextField(onChanged:(v)=>widget.draft[keyFor('بحث: $field')]=v,decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:tr('بحث في السجلات المصرح بها','Search authorized records'))),
    Padding(padding:const EdgeInsets.only(top:6),child:Text(tr('لا سجلات محملة؛ لا يمكن تحديد قيمة فعلية.','No records loaded; no actual value can be selected.'),style:Theme.of(context).textTheme.bodySmall)),
  ]));
  Widget chips(String field,List<String> options)=>Padding(padding:const EdgeInsets.only(bottom:11),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-   Text(field,style:Theme.of(context).textTheme.labelLarge),const SizedBox(height:7),
-   Wrap(spacing:7,runSpacing:6,children:[for(final option in options)ChoiceChip(label:Text(option),selected:widget.draft[keyFor(field)]==option,onSelected:(v)=>setState((){if(v){widget.draft[keyFor(field)]=option;}else{widget.draft.remove(keyFor(field));}}))]),
+   Text(uiText(field,widget.english),style:Theme.of(context).textTheme.labelLarge),const SizedBox(height:7),
+   Wrap(spacing:7,runSpacing:6,children:[for(final option in options)ChoiceChip(label:Text(uiText(option,widget.english)),selected:widget.draft[keyFor(field)]==option,onSelected:(v)=>setState((){if(v){widget.draft[keyFor(field)]=option;}else{widget.draft.remove(keyFor(field));}}))]),
  ]));
  Widget input(String field)=>Padding(padding:const EdgeInsets.only(bottom:11),child:BlueprintInput(label:field,value:widget.draft[keyFor(field)]??'',english:widget.english,onChanged:(v)=>widget.draft[keyFor(field)]=v));
  Widget field(String f){
@@ -90,7 +91,7 @@ class _SheetFieldsState extends State<SheetFields> {
    return input(f);
  }
  @override Widget build(BuildContext context){
-   if(single.containsKey(id))return Column(children:[for(final opt in single[id]!)RadioListTile<String>(title:Text(opt),value:opt,groupValue:selected,onChanged:(v){if(v==null)return;setState(()=>widget.draft[keyFor('selection')]=v);widget.onChoice(v);})]);
+   if(single.containsKey(id))return Column(children:[for(final opt in single[id]!)RadioListTile<String>(title:Text(uiText(opt,widget.english)),value:opt,groupValue:selected,onChanged:(v){if(v==null)return;setState(()=>widget.draft[keyFor('selection')]=v);widget.onChoice(v);})]);
    if(id=='BS07'||id=='BS58')return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
      for(final source in [(Icons.photo_camera_outlined,tr('الكاميرا','Camera')),(Icons.photo_library_outlined,tr('معرض الصور','Gallery')),(Icons.attach_file,tr('ملف','File'))])
        ListTile(leading:Icon(source.$1),title:Text(source.$2),subtitle:Text(tr('يُفعّل عند اختبار الأذونات والمرفقات','Enabled when media permissions and attachments are tested')),onTap:()=>setState(()=>widget.draft[keyFor('مصدر المعاينة')]=source.$2),trailing:widget.draft[keyFor('مصدر المعاينة')]==source.$2?const Icon(Icons.check_circle_outline):null),
