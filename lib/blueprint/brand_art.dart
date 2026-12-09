@@ -23,8 +23,8 @@ class BotanicalCanvas extends StatelessWidget {
     final dark=Theme.of(context).brightness==Brightness.dark;
     return Stack(fit:StackFit.expand,children:[
       DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:dark?const [Color(0xff063f34),Color(0xff0d1510)]:const [Color(0xffcef4df),Color(0xfffcfaf2)]))),
-      PositionedDirectional(top:100,end:-30,child:IgnorePointer(child:Opacity(opacity:dark?.12:.19,child:Image.asset(BlueprintArt.sprig,width:125,excludeFromSemantics:true)))),
-      PositionedDirectional(bottom:-25,start:-25,child:IgnorePointer(child:Opacity(opacity:dark?.15:.24,child:Transform.flip(flipX:true,child:Image.asset(BlueprintArt.sprig,width:145,excludeFromSemantics:true))))),
+      PositionedDirectional(top:100,end:-30,child:IgnorePointer(child:Opacity(opacity:dark ? .12 : .19,child:Image.asset(BlueprintArt.sprig,width:125,excludeFromSemantics:true)))),
+      PositionedDirectional(bottom:-25,start:-25,child:IgnorePointer(child:Opacity(opacity:dark ? .15 : .24,child:Transform.flip(flipX:true,child:Image.asset(BlueprintArt.sprig,width:145,excludeFromSemantics:true))))),
       child,
     ]);
   }
@@ -39,7 +39,7 @@ class BrandArtwork extends StatelessWidget {
     final dark=Theme.of(context).brightness==Brightness.dark;
     return ClipRRect(borderRadius:BorderRadius.circular(24),child:SizedBox(height:height,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
       DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:AlignmentDirectional.topStart,end:AlignmentDirectional.bottomEnd,colors:dark?[const Color(0xff174b31),const Color(0xff0d1510)]:[const Color(0xffe9f0e5),const Color(0xfffcfaf2)]))),
-      PositionedDirectional(top:-15,end:-18,child:Opacity(opacity:dark?.11:.18,child:Image.asset(BlueprintArt.sprig,width:115,excludeFromSemantics:true))),
+      PositionedDirectional(top:-15,end:-18,child:Opacity(opacity:dark ? .11 : .18,child:Image.asset(BlueprintArt.sprig,width:115,excludeFromSemantics:true))),
       Padding(padding:const EdgeInsets.all(10),child:Image.asset(asset,fit:BoxFit.contain,excludeFromSemantics:true,filterQuality:FilterQuality.medium)),
     ])));
   }
