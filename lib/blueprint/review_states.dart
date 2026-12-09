@@ -129,7 +129,7 @@ class RecordContextMenu extends StatelessWidget{
   tooltip:english?'Record actions':'إجراءات السجل',
   onSelected:(id){if(id.startsWith('>'))onOpen(id.substring(1));},
   itemBuilder:(c)=>[
-   for(final action in contextActions(page))PopupMenuItem<String>(value:action.id,enabled:action.enabled,child:Row(children:[Icon(action.icon,size:18),const SizedBox(width:10),Flexible(child:Text(english?action.en:action.ar)))])),
+   for(final action in contextActions(page))PopupMenuItem<String>(value:action.id,enabled:action.enabled,child:Row(children:[Icon(action.icon,size:18),const SizedBox(width:10),Flexible(child:Text(english?action.en:action.ar))])),
   ],
  );
 }
