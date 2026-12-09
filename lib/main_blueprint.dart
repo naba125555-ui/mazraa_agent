@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'blueprint/catalog.dart';
 import 'blueprint/overlays.dart';
 import 'blueprint/inputs.dart';
+import 'blueprint/route_layouts.dart';
+import 'blueprint/route_workspace.dart';
 
 /// Isolated visual-review entrypoint. Never authenticates or sends API requests.
 void main() {
@@ -334,6 +336,8 @@ class _DesignPageState extends State<DesignPage> {
     if(p.id=='V03') FilledButton(onPressed:()=>confirm('D24'),child:Text(tr('معاينة قرار الإحالة','Preview referral decision'))),
   ]);
   Widget bodyForPage(){
+    final layout=routeLayouts[p.id];
+    if(layout!=null)return RouteWorkspace(page:p,layout:layout,english:widget.english,accent:accent,values:values,onOpen:open,onSheet:sheet,onConfirm:confirm);
     switch(p.id){
       case 'B02':return posBody();
       case 'B03':return checkoutBody();
@@ -349,8 +353,8 @@ class _DesignPageState extends State<DesignPage> {
       body:SafeArea(top:false,child:ListView(key:PageStorageKey('preview-${p.id}'),padding:const EdgeInsets.fromLTRB(16,8,16,24),children:[
         PreviewNotice(english:widget.english),const SizedBox(height:14),
         bodyForPage(),
-        if(p.sheets.isNotEmpty)...[section(tr('الإطارات والإجراءات','Sheets & actions')),sheets()],
-        if(p.confirms.isNotEmpty)...[section(tr('نوافذ التأكيد','Confirmations')),actions()],
+        if(!routeLayouts.containsKey(p.id)&&p.sheets.isNotEmpty)...[section(tr('الإطارات والإجراءات','Sheets & actions')),sheets()],
+        if(!routeLayouts.containsKey(p.id)&&p.confirms.isNotEmpty)...[section(tr('نوافذ التأكيد','Confirmations')),actions()],
         const SizedBox(height:14),Center(child:Text('${p.id} · Blueprint V1',style:Theme.of(context).textTheme.labelSmall)),
       ])),
     );
