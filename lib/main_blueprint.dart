@@ -10,6 +10,7 @@ import 'blueprint/review_states.dart';
 import 'blueprint/confirmation_specs.dart';
 import 'blueprint/record_layout_preview.dart';
 import 'blueprint/calendar_media.dart';
+import 'blueprint/wizard_workspace.dart';
 import 'blueprint/sheet_fields.dart';
 import 'blueprint/brand_art.dart';
 import 'blueprint/locale_labels.dart';
@@ -334,22 +335,7 @@ class _DesignPageState extends State<DesignPage> {
     panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(tr('بيانات العملية','Operation details'),style:const TextStyle(fontWeight:FontWeight.w800,fontSize:17)),const SizedBox(height:14),...p.fields.map(field)])),
     section(tr('عمليات مرتبطة','Related routes')),links(preview:true),
   ]);
-  List<String> get steps=>switch(p.id){'A04'=>['المعلومات','المعروضات','الأسعار والصور','الجدولة','المراجعة'],'V11'=>['الحالة والتشخيص','الأدوية','التعليمات والصلاحية','المراجعة'],_=>['بيانات الزيارة','الفحص','النتائج','المراجعة']};
-  List<List<String>> get stepFields=>switch(p.id){
-    'A04'=>[['العنوان','الوصف','الشروط'],['المخزن','المعروضات'],['سعر البداية','الحد الأدنى','زيادة المزايدة','الصور'],['موعد البداية','موعد النهاية','الضمان'],[]],
-    'V11'=>[['التشخيص','التحذيرات'],['الدواء','الكمية','الجرعة'],['التعليمات','الصلاحية'],[]],
-    _=>[['الحيوان','الأعراض'],['الفحص','النتائج'],['التشخيص','العلاج','التوصيات'],[]],
-  };
-  Widget wizardBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    LinearProgressIndicator(value:(selected+1)/steps.length,color:accent,borderRadius:BorderRadius.circular(8)),const SizedBox(height:10),
-    Text('${selected+1} / ${steps.length}  •  ${uiText(steps[selected],widget.english)}',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
-    const SizedBox(height:14),panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      if(selected==steps.length-1) ...[Text(tr('مراجعة المدخلات المحلية','Review local inputs')),for(final entry in values.entries) DataLine(label:entry.key,value:entry.value)]
-      else ...stepFields[selected].map(field),
-    ])),
-    if(p.id=='A04'&&selected==1)...[const SizedBox(height:12),link('A05'),const SizedBox(height:8),link('A07'),const SizedBox(height:8),link('B34')],
-    const SizedBox(height:16),Row(children:[Expanded(child:OutlinedButton(onPressed:selected==0?null:()=>setState(()=>selected--),child:Text(tr('السابق','Back')))),const SizedBox(width:10),Expanded(child:FilledButton(onPressed:selected==steps.length-1?null:()=>setState(()=>selected++),child:Text(tr('التالي','Next'))))]),
-  ]);
+  Widget wizardBody()=>WizardWorkspace(id:p.id,index:selected,english:widget.english,accent:accent,values:values,onStep:(i)=>setState(()=>selected=i),onSheet:sheet,onOpen:open,onConfirm:confirm);
   Widget chatBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     panel(Row(children:[CircleAvatar(backgroundColor:accent.withAlpha(30),child:Icon(p.id=='V05'?Icons.smart_toy_outlined:Icons.person_outline,color:accent)),const SizedBox(width:12),Expanded(child:Text(p.title(widget.english),style:const TextStyle(fontWeight:FontWeight.w800))),const Icon(Icons.lock_outline)])),
     const SizedBox(height:16),empty(tr('لا رسائل محملة','No messages loaded'),tr('المحادثة خاصة وتتطلب إحالة وموافقة صالحة.','A private conversation requires authorized referral and consent.'),icon:Icons.chat_bubble_outline),
@@ -432,7 +418,7 @@ class _DesignPageState extends State<DesignPage> {
       PreviewStateMenu(state:previewState,english:widget.english,write:p.confirms.isNotEmpty||p.kind=='form'||p.kind=='wizard',onChanged:(s)=>setState(()=>previewState=s)),
       if(previewState==PreviewState.unloaded)...[
         if(root) IconButton(onPressed:()=>open('G07'),icon:const Icon(Icons.notifications_outlined)),
-        if(p.sheets.isNotEmpty)IconButton(onPressed:()=>sheet(p.sheets.first),icon:const Icon(Icons.tune_rounded)),
+        if(p.kind!='wizard'&&p.sheets.isNotEmpty)IconButton(onPressed:()=>sheet(p.sheets.first),icon:const Icon(Icons.tune_rounded)),
         if(!root)RecordContextMenu(page:p,english:widget.english,onOpen:open),
       ],
     ]),
@@ -443,8 +429,8 @@ class _DesignPageState extends State<DesignPage> {
           if(previewState==PreviewState.content&&recordLayouts.containsKey(p.id))...[RecordLayoutPreview(id:p.id,english:widget.english,accent:accent,onSheet:sheet,onOpen:open),const SizedBox(height:12)],
           if(previewState==PreviewState.content&&(p.id=='V04'||p.id=='V05'))...[ConversationLayoutPreview(english:widget.english,ai:p.id=='V05'),const SizedBox(height:12)],
           bodyForPage(),
-          if(!routeLayouts.containsKey(p.id)&&p.sheets.isNotEmpty)...[section(tr('الإطارات والإجراءات','Sheets & actions')),sheets()],
-          if(!routeLayouts.containsKey(p.id)&&p.confirms.isNotEmpty&&(p.kind!='wizard'||selected==steps.length-1))...[section(tr('نوافذ التأكيد','Confirmations')),actions()],
+          if(p.kind!='wizard'&&!routeLayouts.containsKey(p.id)&&p.sheets.isNotEmpty)...[section(tr('الإطارات والإجراءات','Sheets & actions')),sheets()],
+          if(p.kind!='wizard'&&!routeLayouts.containsKey(p.id)&&p.confirms.isNotEmpty)...[section(tr('نوافذ التأكيد','Confirmations')),actions()],
         ])),
         const SizedBox(height:14),Center(child:Text('${p.id} · Blueprint V1',style:Theme.of(context).textTheme.labelSmall)),
       ])),
