@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'locale_labels.dart';
 
 /// Local input primitives for the design branch. Never performs server writes.
 class BlueprintInput extends StatefulWidget {
@@ -34,7 +35,7 @@ class _BlueprintInputState extends State<BlueprintInput>{
     controller:controller,onChanged:widget.onChanged,obscureText:isPassword&&hidden,readOnly:isDate||isTime,onTap:isDate||isTime?choose:null,
     keyboardType:isNumber?const TextInputType.numberWithOptions(decimal:true,signed:true):widget.label.contains('البريد')?TextInputType.emailAddress:isLong?TextInputType.multiline:TextInputType.text,
     maxLines:isPassword?1:isLong?3:1,
-    decoration:InputDecoration(labelText:widget.label,alignLabelWithHint:isLong,prefixIcon:widget.label.contains('البحث')?const Icon(Icons.search):null,
+    decoration:InputDecoration(labelText:uiText(widget.label,widget.english),alignLabelWithHint:isLong,prefixIcon:widget.label.contains('البحث')?const Icon(Icons.search):null,
       suffixIcon:isDate||isTime?Icon(isTime?Icons.schedule_outlined:Icons.calendar_today_outlined):isPassword?IconButton(onPressed:()=>setState(()=>hidden=!hidden),icon:Icon(hidden?Icons.visibility_outlined:Icons.visibility_off_outlined),tooltip:tr('إظهار أو إخفاء','Show or hide')):null),
   );
 }
