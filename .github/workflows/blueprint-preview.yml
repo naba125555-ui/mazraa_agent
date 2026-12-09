@@ -1,0 +1,103 @@
+name: Blueprint preview ARM64
+on:
+  push:
+    branches: ['redesign/blueprint-ui-v1']
+    paths: ['.github/workflows/blueprint-preview.yml', 'lib/blueprint/**', 'lib/main_blueprint.dart', 'test/blueprint_visual_test.dart', 'assets/images/agent_auction.webp']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: blueprint-preview-arm64
+  cancel-in-progress: true
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Select Java 17
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+      - name: Restore shared Flutter cache
+        id: sdk
+        uses: actions/cache@v5
+        with:
+          path: /opt/hostedtoolcache/flutter/stable-3.47.8-x64
+          key: mazraa-agent-sdk-linux-3.47.8
+          save-always: true
+      - uses: subosito/flutter-action@v2
+        if: steps.sdk.outputs.cache-hit != 'true'
+        with:
+          flutter-version: '3.47.8'
+          channel: stable
+          cache: true
+      - name: Select SDK
+        run: |
+          echo 'FLUTTER_ROOT=/opt/hostedtoolcache/flutter/stable-3.47.8-x64/flutter' >> "$GITHUB_ENV"
+          echo '/opt/hostedtoolcache/flutter/stable-3.47.8-x64/flutter/bin' >> "$GITHUB_PATH"
+          echo "PUB_CACHE=$HOME/.pub-cache" >> "$GITHUB_ENV"
+      - uses: actions/cache@v5
+        with:
+          path: ~/.pub-cache
+          key: mazraa-agent-pub-linux-3.47.8-${{ hashFiles('pubspec.lock', 'pubspec.yaml') }}
+          restore-keys: mazraa-agent-pub-linux-3.47.8-
+          save-always: true
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: mazraa-agent-blueprint-signing-v1
+      - name: Prepare Android and isolate installed preview
+        run: |
+          bash tool/prepare_android.sh
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('android/app/build.gradle.kts')
+          s=p.read_text()
+          assert 'applicationId = "com.mazraa.agent"' in s
+          p.write_text(s.replace('applicationId = "com.mazraa.agent"', 'applicationId = "com.mazraa.agent.preview"'))
+          p=Path('android/app/src/main/AndroidManifest.xml')
+          s=p.read_text()
+          p.write_text(s.replace('android:label="@string/app_name"', 'android:label="Mazraa Preview"'))
+          PY
+          flutter pub get
+      - name: Compile compact isolated design APK
+        run: |
+          flutter build apk --release --no-pub -t lib/main_blueprint.dart --target-platform android-arm64 --split-per-abi --tree-shake-icons --obfuscate --split-debug-info=build/blueprint-symbols
+          apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          test -s "$apk"
+          mkdir -p build/blueprint-delivery
+          cp "$apk" build/blueprint-delivery/mazraa-agent-preview-arm64.apk
+          git rev-parse HEAD > build/blueprint-delivery/SOURCE_COMMIT.txt
+          (cd build/blueprint-delivery && sha256sum mazraa-agent-preview-arm64.apk > SHA256.txt)
+          stat -c '%s' "$apk" > build/blueprint-delivery/SIZE_BYTES.txt
+          echo "APK bytes: $(cat build/blueprint-delivery/SIZE_BYTES.txt)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload APK immediately
+        uses: actions/upload-artifact@v4
+        with:
+          name: mazraa-agent-preview-arm64
+          path: build/blueprint-delivery/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Render and compare blueprint screen coverage
+        run: |
+          set -o pipefail
+          mkdir -p build/blueprint-previews
+          flutter test --no-pub test/blueprint_visual_test.dart --reporter expanded 2>&1 | tee build/blueprint-previews/TEST_REPORT.txt
+      - name: Upload actual Flutter render captures and test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mazraa-blueprint-screen-previews
+          path: build/blueprint-previews/
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 6
