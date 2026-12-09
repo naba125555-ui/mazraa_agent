@@ -171,7 +171,7 @@ class RecoveryPreview extends StatelessWidget {
       const SizedBox(height:8),Text(tr('لا يُرسل أي طلب أو رمز في المعاينة.','No request or code is sent in preview.'),style:Theme.of(context).textTheme.labelSmall),
       TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr('العودة لتسجيل الدخول','Return to sign in'))),
     ]))),
-  ])))));
+  ]))));
 }
 class Eligibility extends StatelessWidget {
   const Eligibility({super.key,required this.english,required this.onEnter,required this.onBack});final bool english;final VoidCallback onEnter,onBack;
