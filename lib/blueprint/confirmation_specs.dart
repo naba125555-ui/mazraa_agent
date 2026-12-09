@@ -1,0 +1,43 @@
+class ConfirmationSpec {
+ const ConfirmationSpec(this.ar,this.en,this.fields);
+ final String ar,en;
+ final List<String> fields;
+}
+const confirmationSpecs=<String,ConfirmationSpec>{
+ 'D01':ConfirmationSpec("لن تحفظ المدخلات المحلية عند تجاهلها.","Discarding removes local preview inputs.",["النموذج","المسودة"]),
+ 'D02':ConfirmationSpec("راجع المسودات والطلبات غير المحسومة قبل الخروج.","Review drafts and unresolved requests before signing out.",["الجلسة","المسودات السريرية","طلبات غير محسومة"]),
+ 'D03':ConfirmationSpec("يمسح فقط التخزين المحلي غير الحساس، وليس سجلات السيرفر.","Only non-sensitive local cache is cleared, never server records.",["التخزين"]),
+ 'D04':ConfirmationSpec("تحقق من الجهاز المقصود قبل إلغاء جلسته.","Verify the target device before revoking its session.",["الجهاز","الجلسة"]),
+ 'D05':ConfirmationSpec("إزالة المسودة محلية وليست حذفًا لسجل معتمد.","Removal is local, not deletion of an approved record.",["المسودة"]),
+ 'D06':ConfirmationSpec("يتطلب قرارًا من مراجع مستقل؛ لا اعتماد ذاتي.","Requires independent review, not self-approval.",["السجل الأصلي","القرار","المبلغ","الكمية","الملاحظات"]),
+ 'D07':ConfirmationSpec("الإزالة للمرفق المحلي غير المرسل فقط.","Only an unsent local attachment can be removed.",["المرفق"]),
+ 'D08':ConfirmationSpec("لا تنقل أصناف أو دفعات السلة تلقائيًا إلى مخزن آخر.","Never transfer cart items or batches automatically to another warehouse.",["المخزن المصدر","المخزن الوجهة","سطور المنتجات"]),
+ 'D09':ConfirmationSpec("راجع سعر السيرفر والعملة والمخزن والصندوق؛ لا ترحيل مكرر.","Review server pricing, currency, warehouse and cashbox; avoid duplicate posting.",["المخزن","الصندوق","العميل","العملة","الخصم","الضريبة","الإجمالي","المدفوع","المتبقي"]),
+ 'D10':ConfirmationSpec("تفريغ السلة يزيل سطورها المحلية فقط.","Clearing the cart removes local lines only.",["سطور المنتجات"]),
+ 'D11':ConfirmationSpec("التسوية مقيدة بالمستند والعملة والمبلغ المستحق.","Settlement is limited by the document, currency and amount due.",["الطرف","المستند","المبلغ","العملة","طريقة الدفع"]),
+ 'D12':ConfirmationSpec("عزل الدفعة يمنع استخدامها للصرف حسب السياسة.","Quarantining a batch blocks dispensing according to policy.",["رقم الدفعة","السبب","الحالة"]),
+ 'D13':ConfirmationSpec("يذهب الطلب أو الاستثناء إلى المراجعة المناسبة؛ لا اعتماد ذاتي.","The request or exception goes to the appropriate review; no self-approval.",["النوع","المصدر","الوجهة","الكميات","التكلفة","السبب"]),
+ 'D14':ConfirmationSpec("راجع المستلم والمتبقي والدفعات قبل الاعتماد؛ لا استلام مكرر.","Review received and remaining quantities and batches; no duplicate receipt.",["الكمية المستلمة","المتبقي","الدفعات"]),
+ 'D15':ConfirmationSpec("تعتمد نتيجة الجرد على لقطة صحيحة ومراجعة مستقلة.","A stock count requires a valid snapshot and independent review.",["المخزن","تاريخ اللقطة","الفروق","المراجع"]),
+ 'D16':ConfirmationSpec("راجع العملة والعد الفعلي والفرق قبل فتح الوردية أو إغلاقها.","Review currency, physical count and difference before opening or closing a shift.",["الصندوق","العملة","الرصيد المتوقع","العد الفعلي","الفرق"]),
+ 'D17':ConfirmationSpec("تحقق من حالة المطالبة؛ لا تفترض ردًا خارجيًا ناجحًا.","Verify claim status; do not assume an external refund succeeded.",["المطالبة","المبلغ","الطريقة","الحالة"]),
+ 'D18':ConfirmationSpec("تحقق من الحيازة والدفع والكمية؛ لا تعرض رمزًا حساسًا في الملخص.","Verify custody, payment and quantity; never expose a sensitive code in the summary.",["الطلب","المرحلة","الطرف","الكمية","التحصيل","حالة الدفع"]),
+ 'D19':ConfirmationSpec("إرسال المسودة للمراجعة لا يعني نشر المزاد.","Submitting a draft for review does not publish it.",["المعروضات","موعد البداية","موعد النهاية","الضمان"]),
+ 'D20':ConfirmationSpec("النشر يتطلب موافقة صالحة وحجز المعروض عند التحقق.","Publication requires valid approval and verified lot reservation.",["قرار المراجعة","موعد البداية","المعروضات","الحجز"]),
+ 'D21':ConfirmationSpec("لا إلغاء عادي لمزاد عليه التزامات قبل التسوية الإدارية.","Auctions with obligations require administrative settlement before cancellation.",["السبب","المزايدات","الضمان","حالة المزاد"]),
+ 'D22':ConfirmationSpec("إزالة المعروض تخص المسودة أو السجل المؤهل فقط.","Lot removal applies only to an eligible draft or record.",["المعروض","الحالة"]),
+ 'D23':ConfirmationSpec("تسجيل الحيوان لا يمنحه أهلية المزاد تلقائيًا.","Animal registration does not automatically grant auction eligibility.",["الاسم","النوع","السلالة","الملكية"]),
+ 'D24':ConfirmationSpec("لا تفتح تفاصيل خاصة قبل قبول الإحالة والتحقق من الموافقة.","Do not expose private details before acceptance and consent verification.",["مرجع الحالة","حالة الإحالة","القرار"]),
+ 'D25':ConfirmationSpec("راجع الزيارات المعلقة والملخص قبل إغلاق الاستشارة.","Review pending visits and case summary before closure.",["مرجع الحالة","الملخص","المواعيد المعلقة"]),
+ 'D26':ConfirmationSpec("الملاحظة الموقعة لا تُعدل في مكانها؛ راجع خصوصيتها.","A signed note is not edited in place; verify its privacy.",["مرجع الحالة","التقييم","الخصوصية"]),
+ 'D27':ConfirmationSpec("راجع الترخيص والأدوية والكميات والتحذيرات والصلاحية.","Review license, medicines, quantities, warnings and validity.",["مرجع الحالة","الأدوية","الكميات","التحذيرات","الصلاحية"]),
+ 'D28':ConfirmationSpec("إلغاء الوصفة يمنع الصرف اللاحق ولا يحذف ما صُرف سابقًا.","Cancellation prevents further dispensing without deleting prior dispensing.",["الوصفة","الحالة","المصروف","المتبقي"]),
+ 'D29':ConfirmationSpec("تأكد من الوصفة والدفعة المرخصة والكمية المتبقية قبل الصرف.","Verify prescription, eligible batch and remaining quantity before dispensing.",["الوصفة","الدفعات","الكميات","المخزن","المبلغ"]),
+ 'D30':ConfirmationSpec("الانتقال يعتمد على الحالة الحالية والشروط الفعلية.","Transition depends on the current state and actual requirements.",["المهمة","حالة المهمة","المرحلة"]),
+ 'D31':ConfirmationSpec("راجع الوقت والموقع والسبب قبل تغيير الموعد.","Review time, location and reason before changing the appointment.",["الموعد","الوقت","الموقع","السبب"]),
+ 'D32':ConfirmationSpec("بدء الزيارة قرار صريح ولا يتم تلقائيًا بسبب GPS.","Starting a visit is explicit and never triggered automatically by GPS.",["الزيارة","الموعد","الموقع"]),
+ 'D33':ConfirmationSpec("راجع التقرير والتشخيص والعلاج والتوصيات قبل إكمال الزيارة.","Review report, diagnosis, treatment and recommendations before completion.",["الزيارة","النتائج","التشخيص","العلاج","التوصيات"]),
+ 'D34':ConfirmationSpec("تغيير حالة الحملة أو المحطة يعتمد على الالتزامات الحالية.","Campaign or stop transition depends on current obligations.",["الحملة","المحطة","الحالة"]),
+ 'D35':ConfirmationSpec("تحقق من الحيوان والدفعة والجرعة؛ لا تخصم المخزون مرتين.","Verify animal, batch and dose; avoid double stock deduction.",["الحيوان أو المجموعة","الدفعة","الجرعة","النتيجة"]),
+ 'D36':ConfirmationSpec("مطابقة العهدة تتطلب مراجعة مستقلة للفروق والهدر والمرتجع.","Custody reconciliation requires independent review of differences, waste and returns.",["المخصص","المستخدم","المتبقي","الهدر","المرتجع","المراجع"]),
+};
