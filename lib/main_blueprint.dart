@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'blueprint/catalog.dart';
 import 'blueprint/overlays.dart';
+import 'blueprint/inputs.dart';
 
 /// Isolated visual-review entrypoint. Never authenticates or sends API requests.
 void main() {
@@ -170,6 +171,7 @@ class _WorkspaceState extends State<Workspace> {
   final stacks=List.generate(5,(i)=><String>[roots[i]]);
   bool get deep=>stacks[tab].length>1;
   void open(String id){
+    if(id=='G03'){widget.onExit();return;}
     if(!blueprintById.containsKey(id))return;
     setState((){
       final root=roots.indexOf(id);
@@ -199,16 +201,17 @@ class _DesignPageState extends State<DesignPage> {
   void note(String s)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));
   Future<void> sheet(String id) async {
     final spec=blueprintSheets[id];if(spec==null)return;
+    final draft=Map<String,String>.of(values);
     final choice=await showModalBottomSheet<String>(context:context,isScrollControlled:true,showDragHandle:true,builder:(c)=>Padding(padding:EdgeInsets.only(bottom:MediaQuery.viewInsetsOf(c).bottom),child:SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(22,2,22,22),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Text(spec.title,style:Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),const SizedBox(height:8),PreviewNotice(english:widget.english),const SizedBox(height:14),
       if(['BS01','BS08','BS04','BS45','BS49','BS61','BS72'].contains(id)) ...spec.fields.map((f)=>ListTile(title:Text(f),leading:const Icon(Icons.radio_button_unchecked),onTap:()=>Navigator.pop(c,f)))
-      else ...spec.fields.map((f)=>Padding(padding:const EdgeInsets.only(bottom:10),child:spec.readOnly?DataLine(label:f):TextFormField(initialValue:values['$id/$f'],onChanged:(v)=>values['$id/$f']=v,decoration:InputDecoration(labelText:f)))),
+      else ...spec.fields.map((f)=>Padding(padding:const EdgeInsets.only(bottom:10),child:spec.readOnly?DataLine(label:f):BlueprintInput(label:f,value:draft['$id/$f']??'',english:widget.english,onChanged:(v)=>draft['$id/$f']=v))),
       const SizedBox(height:10),FilledButton(onPressed:()=>Navigator.pop(c,''),child:Text(spec.readOnly?tr('إغلاق','Close'):tr('تطبيق محلي للمعاينة','Apply locally'))),
     ])))));
     if(!mounted||choice==null)return;
     if(id=='BS01'&&choice.isNotEmpty)widget.onLanguage(choice=='English');
     if(id=='BS08'&&choice.isNotEmpty)widget.onTheme(choice=='فاتح'?ThemeMode.light:choice=='داكن'?ThemeMode.dark:ThemeMode.system);
-    setState(()=>values[id]=choice.isEmpty?tr('تمت معاينة الحقول','Fields previewed'):choice);
+    setState((){values.addAll(draft);values[id]=choice.isEmpty?tr('تمت معاينة الحقول','Fields previewed'):choice;});
   }
   Future<void> confirm(String id) async {
     final title=blueprintConfirms[id]??id;
@@ -222,7 +225,7 @@ class _DesignPageState extends State<DesignPage> {
   Widget sheets()=>Wrap(spacing:8,runSpacing:8,children:[for(final id in p.sheets) ActionChip(avatar:const Icon(Icons.tune_rounded,size:18),label:Text(blueprintSheets[id]!.title),onPressed:()=>sheet(id))]);
   Widget actions()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[for(final id in p.confirms) Padding(padding:const EdgeInsets.only(top:8),child:OutlinedButton.icon(onPressed:()=>confirm(id),icon:const Icon(Icons.fact_check_outlined),label:Text(blueprintConfirms[id]!)))]);
   Widget empty(String a,String b,{IconData icon=Icons.inbox_outlined})=>panel(Column(children:[Icon(icon,size:52,color:accent.withAlpha(180)),const SizedBox(height:12),Text(a,style:const TextStyle(fontWeight:FontWeight.w700),textAlign:TextAlign.center),const SizedBox(height:5),Text(b,textAlign:TextAlign.center,style:Theme.of(context).textTheme.bodySmall)]));
-  Widget field(String name)=>Padding(padding:const EdgeInsets.only(bottom:12),child:TextFormField(key:ValueKey(name),initialValue:values[name],onChanged:(v)=>values[name]=v,maxLines:RegExp('ملاحظ|الوصف|التشخيص|التوصيات|الملخص|التعليمات|العلاج').hasMatch(name)?3:1,decoration:InputDecoration(labelText:name)));
+  Widget field(String name)=>Padding(padding:const EdgeInsets.only(bottom:12),child:BlueprintInput(key:ValueKey(name),label:name,value:values[name]??'',english:widget.english,onChanged:(v)=>values[name]=v));
   Widget hero()=>Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:LinearGradient(colors:[accent,Color.lerp(accent,Colors.black,.27)!],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(24)),child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr('مساحة العمل','WORKSPACE'),style:const TextStyle(color:Colors.white70,fontSize:12)),const SizedBox(height:6),Text(p.title(widget.english),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:23)),const SizedBox(height:8),Text(tr('إدارة العمل من مكان واحد','One place to manage your work'),style:const TextStyle(color:Colors.white70))])),Icon(pageIcon(p.id),size:65,color:Colors.white70)]));
   Widget metrics()=>LayoutBuilder(builder:(c,constraints)=>Wrap(spacing:10,runSpacing:10,children:[for(final f in p.fields) SizedBox(width:(constraints.maxWidth-10)/2,child:panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(pageIcon(p.id),color:accent,size:22),const SizedBox(height:12),const Text('—',style:TextStyle(fontSize:27,fontWeight:FontWeight.w800)),Text(f,style:Theme.of(context).textTheme.labelMedium)])))]));
   Widget rootBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -284,12 +287,68 @@ class _DesignPageState extends State<DesignPage> {
     'G16'=>Column(children:[Container(height:240,decoration:BoxDecoration(color:Colors.black87,borderRadius:BorderRadius.circular(20)),child:const Center(child:Icon(Icons.qr_code_scanner_rounded,color:Colors.white70,size:128))),const SizedBox(height:12),OutlinedButton(onPressed:()=>sheet('BS13'),child:Text(tr('إدخال يدوي','Manual entry')))]),
     _=>detailBody(),
   };
+  Future<void> leave() async {
+    if(widget.onBack==null)return;
+    if((p.kind=='form'||p.kind=='wizard')&&values.values.any((v)=>v.trim().isNotEmpty)){
+      final discard=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(blueprintConfirms['D01']!),content:Text(tr('المدخلات محلية للمعاينة فقط. هل تريد تجاهلها؟','These are local preview inputs. Discard them?')),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(tr('متابعة التحرير','Keep editing'))),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(tr('تجاهل','Discard')))]));
+      if(discard!=true||!mounted)return;
+    }
+    widget.onBack?.call();
+  }
+  Widget scopeCard()=>Card(child:ListTile(leading:const Icon(Icons.warehouse_outlined),title:Text(tr('المخزن ومجال العمل','Warehouse & scope')),subtitle:Text(tr('غير محدد في المعاينة','Not selected in preview')),trailing:const Icon(Icons.expand_more),onTap:()=>sheet('BS02')));
+  Widget posBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    scopeCard(),const SizedBox(height:12),
+    Row(children:[Expanded(child:TextField(decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:tr('ابحث عن منتج أو رمز','Search products or codes')))),const SizedBox(width:8),IconButton.filledTonal(onPressed:()=>open('G16'),icon:const Icon(Icons.qr_code_scanner_rounded)),IconButton.filledTonal(onPressed:()=>sheet('BS05'),icon:const Icon(Icons.tune))]),
+    section(tr('الأصناف المتاحة','Available items')),
+    panel(SizedBox(height:170,child:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.inventory_2_outlined,size:56,color:accent),const SizedBox(height:10),Text(tr('لم يتم تحميل المنتجات','Products not loaded')),Text(tr('سيعرض الكتالوج الصور والأسعار والكميات بعد الربط.','Images, prices and quantities require integration.'),textAlign:TextAlign.center,style:Theme.of(context).textTheme.bodySmall)])))),
+    const SizedBox(height:16),panel(Row(children:[const Icon(Icons.shopping_basket_outlined),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr('سلة البيع','Cart'),style:const TextStyle(fontWeight:FontWeight.bold)),Text(tr('لا أصناف مضافة','No added items'))])),TextButton(onPressed:()=>open('B03'),child:Text(tr('فتح السلة','Open cart')))])),
+    const SizedBox(height:12),FilledButton.icon(onPressed:()=>open('B03'),icon:const Icon(Icons.shopping_cart_checkout),label:Text(tr('معاينة إتمام البيع','Preview checkout'))),
+  ]);
+  Widget checkoutBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    scopeCard(),section(tr('العميل','Customer')),
+    Card(child:ListTile(leading:const Icon(Icons.person_search_outlined),title:Text(tr('اختيار العميل','Choose customer')),subtitle:Text(values['BS16']??tr('لم يحدد','Not selected')),trailing:const Icon(Icons.chevron_right),onTap:()=>sheet('BS16'))),
+    section(tr('المنتجات','Items')),empty(tr('السلة فارغة','Cart is empty'),tr('أضف المنتجات من نقطة البيع.','Add items from point of sale.'),icon:Icons.shopping_basket_outlined),
+    TextButton.icon(onPressed:()=>open('B02'),icon:const Icon(Icons.add),label:Text(tr('العودة للمنتجات','Back to products'))),
+    section(tr('الدفع والخصومات','Payment & discounts')),
+    panel(Column(children:[ListTile(title:Text(tr('الخصم','Discount')),leading:const Icon(Icons.percent),onTap:()=>sheet('BS17'),trailing:const Icon(Icons.chevron_right)),const Divider(),ListTile(title:Text(tr('طريقة الدفع','Payment method')),leading:const Icon(Icons.payments_outlined),onTap:()=>sheet('BS18'),trailing:const Icon(Icons.chevron_right)),const Divider(),for(final f in ['الإجمالي','الضريبة','المدفوع','المتبقي']) DataLine(label:f)])),
+    const SizedBox(height:12),FilledButton(onPressed:()=>confirm('D09'),child:Text(tr('معاينة تأكيد البيع','Preview sale confirmation'))),
+    TextButton(onPressed:()=>open('B04D'),child:Text(tr('معاينة تصميم الفاتورة','Preview invoice design'))),
+  ]);
+  Widget inventoryBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    scopeCard(),section(tr('حالة المخزون','Stock health')),
+    LayoutBuilder(builder:(c,s)=>Wrap(spacing:10,runSpacing:10,children:[for(final f in ['المتاح','المحجوز','الناقص','قرب الانتهاء']) SizedBox(width:(s.maxWidth-10)/2,child:panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.inventory_2_outlined,color:accent),const SizedBox(height:8),const Text('—',style:TextStyle(fontSize:26,fontWeight:FontWeight.bold)),Text(f)])))])),
+    section(tr('الأصناف','Items')),listBody(),const SizedBox(height:12),FilledButton.icon(onPressed:()=>open('B09'),icon:const Icon(Icons.add),label:Text(tr('طلب تغذية','Request stock'))),
+  ]);
+  Widget auctionDetailBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    Container(height:154,decoration:BoxDecoration(color:accent.withAlpha(20),borderRadius:BorderRadius.circular(22)),child:Center(child:Icon(Icons.gavel_rounded,color:accent,size:78))),
+    const SizedBox(height:12),panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr('بيانات المزاد','Auction data'),style:const TextStyle(fontWeight:FontWeight.bold,fontSize:18)),const SizedBox(height:8),for(final f in p.fields)DataLine(label:f)])),
+    section(tr('المراجعة والنشر','Review & publication')),
+    panel(Column(children:[for(final f in ['مسودة','قيد المراجعة','موافقة مستقلة','نشر مجدول','نشط عند البداية']) ListTile(dense:true,leading:Icon(Icons.radio_button_unchecked,color:accent),title:Text(f))])),
+    section(tr('إجراءات المزاد','Auction actions')),links(preview:true),
+  ]);
+  Widget clinicalBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    panel(Row(children:[CircleAvatar(radius:27,child:Icon(Icons.medical_services_outlined,color:accent)),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr('حالة طبية','Clinical case'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),Text(tr('بيانات الحالة غير محملة','Case data not loaded'))])),const Icon(Icons.lock_outline)])),
+    const SizedBox(height:12),panel(Column(children:[for(final f in p.fields)DataLine(label:f)])),
+    section(tr('مسار الرعاية','Care journey')),
+    for(final id in p.links) Padding(padding:const EdgeInsets.only(bottom:8),child:link(id,preview:true)),
+    if(p.id=='V03') FilledButton(onPressed:()=>confirm('D24'),child:Text(tr('معاينة قرار الإحالة','Preview referral decision'))),
+  ]);
+  Widget bodyForPage(){
+    switch(p.id){
+      case 'B02':return posBody();
+      case 'B03':return checkoutBody();
+      case 'B06':return inventoryBody();
+      case 'A03':return auctionDetailBody();
+      case 'V03':case 'V06':case 'V08':case 'V12':case 'V14':case 'V17':case 'V20':return clinicalBody();
+    }
+    return switch(p.kind){'root'=>rootBody(),'list'=>listBody(),'catalog'=>listBody(catalog:true),'form'=>formBody(),'wizard'=>wizardBody(),'chat'=>chatBody(),'report'=>reportBody(),'calendar'=>calendarBody(),'special'=>specialBody(),_=>detailBody()};
+  }
   @override Widget build(BuildContext context){
     final root=p.kind=='root'&&roots.contains(p.id);
-    return Scaffold(appBar:AppBar(automaticallyImplyLeading:false,leading:widget.onBack==null?null:IconButton(onPressed:widget.onBack,icon:const Icon(Icons.arrow_back)),title:Text(p.title(widget.english),style:const TextStyle(fontWeight:FontWeight.w800)),actions:[if(root) IconButton(onPressed:()=>open('G07'),icon:const Icon(Icons.notifications_outlined)),if(p.sheets.isNotEmpty)IconButton(onPressed:()=>sheet(p.sheets.first),icon:const Icon(Icons.tune_rounded))]),
+    return Scaffold(appBar:AppBar(automaticallyImplyLeading:false,leading:widget.onBack==null?null:IconButton(onPressed:leave,icon:const Icon(Icons.arrow_back)),title:Text(p.title(widget.english),style:const TextStyle(fontWeight:FontWeight.w800)),actions:[if(root) IconButton(onPressed:()=>open('G07'),icon:const Icon(Icons.notifications_outlined)),if(p.sheets.isNotEmpty)IconButton(onPressed:()=>sheet(p.sheets.first),icon:const Icon(Icons.tune_rounded))]),
       body:SafeArea(top:false,child:ListView(key:PageStorageKey('preview-${p.id}'),padding:const EdgeInsets.fromLTRB(16,8,16,24),children:[
         PreviewNotice(english:widget.english),const SizedBox(height:14),
-        switch(p.kind){'root'=>rootBody(),'list'=>listBody(),'catalog'=>listBody(catalog:true),'form'=>formBody(),'wizard'=>wizardBody(),'chat'=>chatBody(),'report'=>reportBody(),'calendar'=>calendarBody(),'special'=>specialBody(),_=>detailBody()},
+        bodyForPage(),
         if(p.sheets.isNotEmpty)...[section(tr('الإطارات والإجراءات','Sheets & actions')),sheets()],
         if(p.confirms.isNotEmpty)...[section(tr('نوافذ التأكيد','Confirmations')),actions()],
         const SizedBox(height:14),Center(child:Text('${p.id} · Blueprint V1',style:Theme.of(context).textTheme.labelSmall)),
