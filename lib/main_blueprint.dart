@@ -12,6 +12,7 @@ import 'blueprint/record_layout_preview.dart';
 import 'blueprint/calendar_media.dart';
 import 'blueprint/wizard_workspace.dart';
 import 'blueprint/sheet_fields.dart';
+import 'blueprint/sheet_review.dart';
 import 'blueprint/brand_art.dart';
 import 'blueprint/locale_labels.dart';
 import 'blueprint/insight_carousel.dart';
@@ -221,15 +222,42 @@ class _DesignPageState extends State<DesignPage> {
   Future<void> sheet(String id) async {
     final spec=blueprintSheets[id];if(spec==null)return;
     final draft=Map<String,String>.of(values);
-    final choice=await showModalBottomSheet<String>(context:context,isScrollControlled:true,showDragHandle:true,builder:(c)=>Padding(padding:EdgeInsets.only(bottom:MediaQuery.viewInsetsOf(c).bottom),child:SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(22,2,22,22),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Text(uiText(spec.title,widget.english),style:Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),const SizedBox(height:8),PreviewNotice(english:widget.english),const SizedBox(height:14),
-      SheetFields(spec:spec,draft:draft,english:widget.english,onChoice:(v)=>Navigator.pop(c,v)),
-      const SizedBox(height:10),FilledButton(onPressed:()=>Navigator.pop(c,''),child:Text(spec.readOnly?tr('إغلاق','Close'):tr('تطبيق محلي للمعاينة','Apply locally'))),
-    ])))));
+    String? error;
+    int revision=0;
+    final choice=await showModalBottomSheet<String>(
+      context:context,isScrollControlled:true,showDragHandle:true,
+      builder:(c)=>StatefulBuilder(builder:(c,refresh)=>Padding(
+        padding:EdgeInsets.only(bottom:MediaQuery.viewInsetsOf(c).bottom),
+        child:SafeArea(child:SingleChildScrollView(
+          padding:const EdgeInsets.fromLTRB(22,2,22,22),
+          child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            Text(uiText(spec.title,widget.english),style:Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
+            const SizedBox(height:8),PreviewNotice(english:widget.english),const SizedBox(height:14),
+            SheetFields(key:ValueKey(revision),spec:spec,draft:draft,english:widget.english,onChoice:(v)=>Navigator.pop(c,v)),
+            if(error!=null)Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text(error!,style:TextStyle(color:Theme.of(c).colorScheme.error))),
+            const SizedBox(height:10),
+            if(spec.readOnly)FilledButton(onPressed:()=>Navigator.pop(c,''),child:Text(tr('إغلاق','Close')))
+            else Row(children:[
+              Expanded(child:OutlinedButton(onPressed:()=>Navigator.pop(c),child:Text(tr('إلغاء','Cancel')))),
+              const SizedBox(width:8),
+              Expanded(child:FilledButton(onPressed:(){
+                final issue=validateSheetDraft(id,draft,widget.english);
+                if(issue!=null){refresh(()=>error=issue);return;}
+                Navigator.pop(c,'');
+              },child:Text(tr('تطبيق المعاينة','Apply preview')))),
+            ]),
+            if(!spec.readOnly)TextButton(onPressed:()=>refresh((){
+              draft.removeWhere((k,v)=>k.startsWith('$id/'));
+              error=null;revision++;
+            }),child:Text(tr('إعادة ضبط','Reset'))),
+          ]),
+        )),
+      )),
+    );
     if(!mounted||choice==null)return;
     if(id=='BS01'&&choice.isNotEmpty)widget.onLanguage(choice=='English');
     if(id=='BS08'&&choice.isNotEmpty)widget.onTheme(choice=='فاتح'?ThemeMode.light:choice=='داكن'?ThemeMode.dark:ThemeMode.system);
-    setState((){values.addAll(draft);values[id]=choice.isEmpty?tr('تمت معاينة الحقول','Fields previewed'):choice;});
+    setState((){values.removeWhere((k,v)=>k.startsWith('$id/'));values.addAll(draft);values[id]=choice.isEmpty?tr('تمت معاينة الحقول','Fields previewed'):choice;});
   }
   Future<void> confirm(String id) async {
     final title=uiText(blueprintConfirms[id]??id,widget.english);
@@ -419,7 +447,7 @@ class _DesignPageState extends State<DesignPage> {
       if(previewState==PreviewState.unloaded)...[
         if(root) IconButton(onPressed:()=>open('G07'),icon:const Icon(Icons.notifications_outlined)),
         if(p.kind!='wizard'&&p.sheets.isNotEmpty)IconButton(onPressed:()=>sheet(p.sheets.first),icon:const Icon(Icons.tune_rounded)),
-        if(!root)RecordContextMenu(page:p,english:widget.english,onOpen:open),
+        RecordContextMenu(page:p,english:widget.english,onOpen:open),
       ],
     ]),
       body:SafeArea(top:false,child:ListView(key:PageStorageKey('preview-${p.id}'),padding:const EdgeInsets.fromLTRB(16,8,16,24),children:[
@@ -428,6 +456,7 @@ class _DesignPageState extends State<DesignPage> {
         PreviewStateBody(state:previewState,english:widget.english,onReset:()=>setState(()=>previewState=PreviewState.unloaded),onResolve:()=>open('G11'),onSignIn:()=>open('G03'),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           if(previewState==PreviewState.content&&recordLayouts.containsKey(p.id))...[RecordLayoutPreview(id:p.id,english:widget.english,accent:accent,onSheet:sheet,onOpen:open),const SizedBox(height:12)],
           if(previewState==PreviewState.content&&(p.id=='V04'||p.id=='V05'))...[ConversationLayoutPreview(english:widget.english,ai:p.id=='V05'),const SizedBox(height:12)],
+          if(const ['V14','V16','V17','V20'].contains(p.id))...[LocationLayoutPreview(english:widget.english,onEdit:()=>sheet('BS67')),const SizedBox(height:12)],
           bodyForPage(),
           if(p.kind!='wizard'&&!routeLayouts.containsKey(p.id)&&p.sheets.isNotEmpty)...[section(tr('الإطارات والإجراءات','Sheets & actions')),sheets()],
           if(p.kind!='wizard'&&!routeLayouts.containsKey(p.id)&&p.confirms.isNotEmpty)...[section(tr('نوافذ التأكيد','Confirmations')),actions()],
