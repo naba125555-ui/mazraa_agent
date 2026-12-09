@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'metric_chart.dart';
 
 enum InsightChartType { line, bars, ring, grouped, area, horizontal, steps, calendar }
 class InsightDefinition {
@@ -19,11 +20,20 @@ const insights=<InsightDefinition>[
   InsightDefinition('المشتريات والتغذية','Purchasing & supply',['الطلبات','المصروفة','المستلمة'],['Requests','Dispatched','Received'],InsightChartType.area,'B13',Color(0xff155a37)),
 ];
 
+/// A complete snapshot is supplied by the integration layer. No implicit zero.
+class InsightSnapshot {
+  const InsightSnapshot({required this.metrics,required this.categories,required this.series,this.periodLabel='',this.summary=''});
+  final List<String?> metrics;
+  final List<String> categories;
+  final List<MetricSeries> series;
+  final String periodLabel,summary;
+}
 class InsightCarousel extends StatefulWidget {
-  const InsightCarousel({super.key,required this.english,required this.onOpen,required this.onPeriod});
+  const InsightCarousel({super.key,required this.english,required this.onOpen,required this.onPeriod,this.snapshots=const {}});
   final bool english;
   final ValueChanged<String> onOpen;
   final VoidCallback onPeriod;
+  final Map<int,InsightSnapshot> snapshots;
   @override State<InsightCarousel> createState()=>_InsightCarouselState();
 }
 class _InsightCarouselState extends State<InsightCarousel>{
@@ -39,8 +49,9 @@ class _InsightCarouselState extends State<InsightCarousel>{
         ActionChip(avatar:const Icon(Icons.date_range_outlined,size:16),label:Text(tr('الفترة','Period')),onPressed:widget.onPeriod),
       ]),
       const SizedBox(height:8),
-      SizedBox(height:282,child:PageView.builder(controller:controller,itemCount:insights.length,onPageChanged:(v)=>setState(()=>index=v),itemBuilder:(c,i){
+      SizedBox(height:352+(MediaQuery.textScalerOf(context).scale(14)-14).clamp(0.0,70.0)*3,child:PageView.builder(controller:controller,itemCount:insights.length,onPageChanged:(v)=>setState(()=>index=v),itemBuilder:(c,i){
         final item=insights[i];
+        final snapshot=widget.snapshots[i];
         final labels=widget.english?item.enMetrics:item.arMetrics;
         final accent=theme.brightness==Brightness.dark?theme.colorScheme.primary:item.color;
         return Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -48,12 +59,13 @@ class _InsightCarouselState extends State<InsightCarousel>{
           const SizedBox(height:9),
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
             for(var j=0;j<labels.length;j++)Expanded(child:Container(margin:EdgeInsetsDirectional.only(end:j==labels.length-1?0:6),padding:const EdgeInsets.all(9),decoration:BoxDecoration(color:theme.colorScheme.surfaceContainerLow,borderRadius:BorderRadius.circular(12)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              const Text('—',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
+              Text(snapshot!=null&&j<snapshot.metrics.length?snapshot.metrics[j]??'—':'—',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
               Text(labels[j],maxLines:2,overflow:TextOverflow.ellipsis,style:theme.textTheme.labelSmall),
             ]))),
           ]),
           const SizedBox(height:10),
-          Expanded(child:EmptyInsightChart(type:item.chart,accent:accent,label:tr('بانتظار بيانات الفترة','Awaiting period data'))),
+          Expanded(child:snapshot==null?EmptyInsightChart(type:item.chart,accent:accent,label:tr('بانتظار بيانات الفترة','Awaiting period data')):MetricChart(visual:MetricVisual.values[item.chart.index],categories:snapshot.categories,series:snapshot.series,emptyLabel:tr('لا قيم متاحة','No available values'),english:widget.english)),
+          if(snapshot!=null&&snapshot.summary.isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(snapshot.summary,maxLines:2,overflow:TextOverflow.ellipsis,style:theme.textTheme.bodySmall)),
           TextButton.icon(onPressed:()=>widget.onOpen(item.route),icon:const Icon(Icons.arrow_forward_rounded,size:18),label:Text(tr('عرض التفاصيل','View details'))),
         ]));
       })),
@@ -62,7 +74,7 @@ class _InsightCarouselState extends State<InsightCarousel>{
         for(var i=0;i<insights.length;i++)AnimatedContainer(duration:const Duration(milliseconds:200),margin:const EdgeInsets.symmetric(horizontal:2),width:i==index?15:6,height:6,decoration:BoxDecoration(color:i==index?theme.colorScheme.primary:theme.colorScheme.outlineVariant,borderRadius:BorderRadius.circular(5))),
         IconButton(tooltip:tr('التالي','Next'),onPressed:index==insights.length-1?null:()=>controller.nextPage(duration:const Duration(milliseconds:220),curve:Curves.easeOut),icon:const Icon(Icons.chevron_right)),
       ]),
-      Text(tr('لا توجد قيم افتراضية في نسخة المعاينة','No fabricated metrics in design preview'),style:theme.textTheme.labelSmall,textAlign:TextAlign.center),
+      Text(widget.snapshots[index]?.periodLabel.isNotEmpty==true?widget.snapshots[index]!.periodLabel:tr('بانتظار البيانات المصرح بها','Awaiting authorized data'),style:theme.textTheme.labelSmall,textAlign:TextAlign.center),
     ])));
   }
 }
