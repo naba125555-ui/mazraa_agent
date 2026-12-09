@@ -8,6 +8,7 @@ import 'blueprint/route_layouts.dart';
 import 'blueprint/route_workspace.dart';
 import 'blueprint/sheet_fields.dart';
 import 'blueprint/brand_art.dart';
+import 'blueprint/locale_labels.dart';
 import 'blueprint/insight_carousel.dart';
 import 'presentation/design/brand_theme.dart';
 
@@ -153,7 +154,7 @@ class Eligibility extends StatelessWidget {
   const Eligibility({super.key,required this.english,required this.onEnter,required this.onBack});final bool english;final VoidCallback onEnter,onBack;
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(leading:IconButton(onPressed:onBack,icon:const Icon(Icons.arrow_back)),title:Text(english?'Eligibility & scope':'الأهلية ونطاق العمل')),body:ListView(padding:const EdgeInsets.all(20),children:[
     PreviewNotice(english:english),const SizedBox(height:20),const BrandMark(size:72),const SizedBox(height:20),
-    for(final f in blueprintById['G05']!.fields) Card(child:ListTile(title:Text(f),subtitle:Text(english?'Not connected':'بانتظار الربط'),leading:const Icon(Icons.lock_outline))),
+    for(final f in blueprintById['G05']!.fields) Card(child:ListTile(title:Text(uiText(f,english)),subtitle:Text(english?'Not connected':'بانتظار الربط'),leading:const Icon(Icons.lock_outline))),
     const SizedBox(height:20),FilledButton(onPressed:onEnter,child:Text(english?'Open design workspace':'دخول مساحة معاينة التصميم')),
   ]));
 }
@@ -209,7 +210,7 @@ class _DesignPageState extends State<DesignPage> {
     final spec=blueprintSheets[id];if(spec==null)return;
     final draft=Map<String,String>.of(values);
     final choice=await showModalBottomSheet<String>(context:context,isScrollControlled:true,showDragHandle:true,builder:(c)=>Padding(padding:EdgeInsets.only(bottom:MediaQuery.viewInsetsOf(c).bottom),child:SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(22,2,22,22),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Text(spec.title,style:Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),const SizedBox(height:8),PreviewNotice(english:widget.english),const SizedBox(height:14),
+      Text(uiText(spec.title,widget.english),style:Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),const SizedBox(height:8),PreviewNotice(english:widget.english),const SizedBox(height:14),
       SheetFields(spec:spec,draft:draft,english:widget.english,onChoice:(v)=>Navigator.pop(c,v)),
       const SizedBox(height:10),FilledButton(onPressed:()=>Navigator.pop(c,''),child:Text(spec.readOnly?tr('إغلاق','Close'):tr('تطبيق محلي للمعاينة','Apply locally'))),
     ])))));
@@ -219,7 +220,7 @@ class _DesignPageState extends State<DesignPage> {
     setState((){values.addAll(draft);values[id]=choice.isEmpty?tr('تمت معاينة الحقول','Fields previewed'):choice;});
   }
   Future<void> confirm(String id) async {
-    final title=blueprintConfirms[id]??id;
+    final title=uiText(blueprintConfirms[id]??id,widget.english);
     final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(icon:Icon(Icons.info_outline,color:accent),title:Text(title),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text(p.title(widget.english)),const SizedBox(height:12),Text(tr('هذه نافذة معاينة. لن تُرسل العملية أو تُغيّر أي بيانات في السيرفر.','Design review only. No request will be sent or server record changed.')),if(values.isNotEmpty)...[const SizedBox(height:12),Text(tr('المدخلات المحلية:','Local inputs:')),for(final x in values.entries.where((x)=>x.value.isNotEmpty&&!x.key.contains('كلمة المرور')&&!x.key.contains('رمز')&&!x.key.startsWith('BS09/')&&!x.key.startsWith('BS39/')&&!x.key.startsWith('BS44/')&&!x.key.startsWith('BS66/')).take(5))Text(x.value,maxLines:1,overflow:TextOverflow.ellipsis)]]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(tr('رجوع','Back'))),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(tr('معاينة التأكيد','Preview confirmation')))]));
     if(ok==true&&mounted){if(id=='D02')widget.onExit();else note(tr('انتهت المعاينة دون تنفيذ العملية','Preview finished without executing an operation'));}
   }
@@ -227,12 +228,12 @@ class _DesignPageState extends State<DesignPage> {
   Widget panel(Widget child)=>Card(child:Padding(padding:const EdgeInsets.all(16),child:child));
   Widget link(String id,{bool preview=false})=>Card(child:ListTile(leading:Container(width:42,height:42,decoration:BoxDecoration(color:sectionColor(id).withAlpha(20),borderRadius:BorderRadius.circular(13)),child:Icon(pageIcon(id),color:sectionColor(id))),title:Text(blueprintById[id]!.title(widget.english),style:const TextStyle(fontWeight:FontWeight.w700)),subtitle:preview?Text(tr('معاينة الوجهة • $id','Preview destination • $id')):null,trailing:const Icon(Icons.chevron_right),onTap:()=>open(id)));
   Widget links({bool preview=false})=>Column(children:[for(final id in p.links) Padding(padding:const EdgeInsets.only(bottom:8),child:link(id,preview:preview))]);
-  Widget sheets()=>Wrap(spacing:8,runSpacing:8,children:[for(final id in p.sheets) ActionChip(avatar:const Icon(Icons.tune_rounded,size:18),label:Text(blueprintSheets[id]!.title),onPressed:()=>sheet(id))]);
-  Widget actions()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[for(final id in p.confirms) Padding(padding:const EdgeInsets.only(top:8),child:OutlinedButton.icon(onPressed:()=>confirm(id),icon:const Icon(Icons.fact_check_outlined),label:Text(blueprintConfirms[id]!)))]);
+  Widget sheets()=>Wrap(spacing:8,runSpacing:8,children:[for(final id in p.sheets) ActionChip(avatar:const Icon(Icons.tune_rounded,size:18),label:Text(uiText(blueprintSheets[id]!.title,widget.english)),onPressed:()=>sheet(id))]);
+  Widget actions()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[for(final id in p.confirms) Padding(padding:const EdgeInsets.only(top:8),child:OutlinedButton.icon(onPressed:()=>confirm(id),icon:const Icon(Icons.fact_check_outlined),label:Text(uiText(blueprintConfirms[id]!,widget.english))))]);
   Widget empty(String a,String b,{IconData icon=Icons.inbox_outlined})=>panel(Column(children:[Icon(icon,size:52,color:accent.withAlpha(180)),const SizedBox(height:12),Text(a,style:const TextStyle(fontWeight:FontWeight.w700),textAlign:TextAlign.center),const SizedBox(height:5),Text(b,textAlign:TextAlign.center,style:Theme.of(context).textTheme.bodySmall)]));
   Widget field(String name)=>Padding(padding:const EdgeInsets.only(bottom:12),child:BlueprintInput(key:ValueKey(name),label:name,value:values[name]??'',english:widget.english,onChanged:(v)=>values[name]=v));
   Widget hero()=>WorkspaceHero(asset:BlueprintArt.forPage(p.id),title:p.title(widget.english),accent:accent,eyebrow:tr('مساحة العمل','WORKSPACE'),subtitle:switch(p.id){'G06'=>tr('إدارة أعمالك في مكان واحد','Manage all your work in one place'),'B01'=>tr('المبيعات والمخزون وخدمات الفرع','Sales, stock and branch services'),'A01'=>tr('من إنشاء المزاد إلى تسليم المعروض','From auction creation to handover'),'V01'=>tr('العيادة والاستشارات والنزول الميداني','Clinic, consultations and field visits'),'B23'=>tr('الصناديق والقيود والتسويات','Cashboxes, journals and settlements'),_=>tr('مزرعتي للطبيب والوكيل','Mazraa doctor & agent')});
-  Widget metrics()=>LayoutBuilder(builder:(c,constraints)=>Wrap(spacing:10,runSpacing:10,children:[for(final f in p.fields) SizedBox(width:(constraints.maxWidth-10)/2,child:panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(pageIcon(p.id),color:accent,size:22),const SizedBox(height:12),const Text('—',style:TextStyle(fontSize:27,fontWeight:FontWeight.w800)),Text(f,style:Theme.of(context).textTheme.labelMedium)])))]));
+  Widget metrics()=>LayoutBuilder(builder:(c,constraints)=>Wrap(spacing:10,runSpacing:10,children:[for(final f in p.fields) SizedBox(width:(constraints.maxWidth-10)/2,child:panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(pageIcon(p.id),color:accent,size:22),const SizedBox(height:12),const Text('—',style:TextStyle(fontSize:27,fontWeight:FontWeight.w800)),Text(uiText(f,widget.english),style:Theme.of(context).textTheme.labelMedium)])))]));
   Widget rootTile(String id)=>Card(child:InkWell(borderRadius:BorderRadius.circular(20),onTap:()=>open(id),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
     Container(width:42,height:42,decoration:BoxDecoration(color:sectionColor(id).withAlpha(20),borderRadius:BorderRadius.circular(12)),child:Icon(pageIcon(id),color:sectionColor(id))),
     const SizedBox(height:8),
@@ -284,7 +285,7 @@ class _DesignPageState extends State<DesignPage> {
   Widget listBody({bool catalog=false})=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     TextField(decoration:InputDecoration(hintText:tr('بحث…','Search…'),prefixIcon:const Icon(Icons.search),suffixIcon:IconButton(onPressed:()=>sheet('BS05'),icon:const Icon(Icons.tune)))),
     const SizedBox(height:12),
-    if(p.fields.isNotEmpty) SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:List.generate(p.fields.length,(i)=>Padding(padding:const EdgeInsetsDirectional.only(end:7),child:ChoiceChip(label:Text(p.fields[i]),selected:selected==i,onSelected:(_)=>setState(()=>selected=i)))))),
+    if(p.fields.isNotEmpty) SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:List.generate(p.fields.length,(i)=>Padding(padding:const EdgeInsetsDirectional.only(end:7),child:ChoiceChip(label:Text(uiText(p.fields[i],widget.english)),selected:selected==i,onSelected:(_)=>setState(()=>selected=i)))))),
     const SizedBox(height:14),
     empty(catalog?tr('الكتالوج غير متصل','Catalog not connected'):tr('لا سجلات محملة','No records loaded'),tr('ستظهر البيانات المصرح بها بعد مرحلة الربط بالسيرفر.','Authorized records will appear after server integration.'),icon:catalog?Icons.inventory_2_outlined:Icons.inbox_outlined),
     section(tr('مسارات المعاينة','Preview routes')),links(preview:true),
@@ -305,7 +306,7 @@ class _DesignPageState extends State<DesignPage> {
   };
   Widget wizardBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     LinearProgressIndicator(value:(selected+1)/steps.length,color:accent,borderRadius:BorderRadius.circular(8)),const SizedBox(height:10),
-    Text('${selected+1} / ${steps.length}  •  ${steps[selected]}',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
+    Text('${selected+1} / ${steps.length}  •  ${uiText(steps[selected],widget.english)}',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
     const SizedBox(height:14),panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       if(selected==steps.length-1) ...[Text(tr('مراجعة المدخلات المحلية','Review local inputs')),for(final entry in values.entries) DataLine(label:entry.key,value:entry.value)]
       else ...stepFields[selected].map(field),
@@ -332,7 +333,7 @@ class _DesignPageState extends State<DesignPage> {
   Future<void> leave() async {
     if(widget.onBack==null)return;
     if((p.kind=='form'||p.kind=='wizard')&&values.values.any((v)=>v.trim().isNotEmpty)){
-      final discard=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(blueprintConfirms['D01']!),content:Text(tr('المدخلات محلية للمعاينة فقط. هل تريد تجاهلها؟','These are local preview inputs. Discard them?')),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(tr('متابعة التحرير','Keep editing'))),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(tr('تجاهل','Discard')))]));
+      final discard=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(uiText(blueprintConfirms['D01']!,widget.english)),content:Text(tr('المدخلات محلية للمعاينة فقط. هل تريد تجاهلها؟','These are local preview inputs. Discard them?')),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(tr('متابعة التحرير','Keep editing'))),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(tr('تجاهل','Discard')))]));
       if(discard!=true||!mounted)return;
     }
     widget.onBack?.call();
