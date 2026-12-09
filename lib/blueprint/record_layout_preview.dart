@@ -33,26 +33,56 @@ const recordLayouts=<String,RecordLayoutSpec>{
  'V13':RecordLayoutSpec('بطاقة المهمة','Field task card',['العنوان','الأولوية','الموعد','الحالة'],Icons.assignment_outlined),
  'V19':RecordLayoutSpec('بطاقة الحملة','Campaign card',['العنوان','المنطقة','المحطات','الحالة'],Icons.vaccines_outlined),
 };
+/// Caller-supplied display data; authorization belongs to the integration layer.
+class RecordDisplayData {
+ const RecordDisplayData({required this.fields,this.title,this.subtitle,this.status,this.image,this.quantityLabel});
+ final Map<String,String?> fields;
+ final String? title,subtitle,status,quantityLabel;
+ final ImageProvider? image;
+}
 class RecordLayoutPreview extends StatelessWidget{
- const RecordLayoutPreview({super.key,required this.id,required this.english,required this.accent,required this.onSheet,required this.onOpen});
+ const RecordLayoutPreview({super.key,required this.id,required this.english,required this.accent,required this.onSheet,required this.onOpen,this.data,this.onIncrement,this.onDecrement,this.onRecordTap});
  final String id;final bool english;final Color accent;final ValueChanged<String> onSheet,onOpen;
+ final RecordDisplayData? data;
+ final VoidCallback? onIncrement,onDecrement,onRecordTap;
  String tr(String a,String b)=>english?b:a;
+ String value(String key)=>data?.fields[key]??'—';
+ Widget fact(BuildContext context,String key,{bool prominent=false})=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   Text(uiText(key,english),style:Theme.of(context).textTheme.labelSmall),
+   const SizedBox(height:3),
+   Text(value(key),style:prominent?Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800,color:Theme.of(context).colorScheme.primary):Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight:FontWeight.w600)),
+ ]);
+ Widget media(BuildContext context,{double height=140,double? width})=>ClipRRect(borderRadius:BorderRadius.circular(14),child:Container(height:height,width:width,color:accent.withAlpha(16),alignment:Alignment.center,child:data?.image!=null?Image(image:data!.image!,height:height,width:width,fit:BoxFit.cover,errorBuilder:(_,__,___)=>Icon(Icons.broken_image_outlined,color:accent)):Column(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.image_outlined,color:accent,size:30),Text(tr('الصورة غير متاحة','Image unavailable'),textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelSmall)])));
+ Widget facts(BuildContext context,List<String> keys)=>LayoutBuilder(builder:(c,s)=>Wrap(spacing:12,runSpacing:12,children:[for(final key in keys)SizedBox(width:s.maxWidth>=260?(s.maxWidth-12)/2:s.maxWidth,child:fact(context,key,prominent:const ['السعر','أعلى سعر','السعر النهائي','المجموع'].contains(key)))]));
  @override Widget build(BuildContext context){
   final spec=recordLayouts[id];if(spec==null)return const SizedBox.shrink();
   final theme=Theme.of(context);
-  return Card(child:Padding(padding:const EdgeInsets.all(15),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-   Row(children:[Expanded(child:Text(english?spec.en:spec.ar,style:theme.textTheme.titleMedium)),RecordContextMenu(page:blueprintById[id]!,english:english,onOpen:onOpen)]),
-   Text(tr('قالب عرض فقط · لا سجل محدد','Layout specimen · no selected record'),style:theme.textTheme.labelSmall),
-   const SizedBox(height:10),
-   if(spec.media)Container(height:128,alignment:Alignment.center,decoration:BoxDecoration(color:accent.withAlpha(16),borderRadius:BorderRadius.circular(15)),child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.image_outlined,size:34,color:accent),const SizedBox(height:6),Text(tr('صورة السجل عند الربط','Record image when connected'),style:theme.textTheme.labelSmall)]))
-   else Align(alignment:AlignmentDirectional.centerStart,child:CircleAvatar(backgroundColor:accent.withAlpha(25),child:Icon(spec.icon,color:accent))),
-   const SizedBox(height:10),
-   for(final f in spec.fields)Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Row(children:[Expanded(child:Text(uiText(f,english))),const Text('—',style:TextStyle(fontWeight:FontWeight.bold))])),
+  final item=id=='B02'||id=='B03'||id=='B06';
+  final auction=id=='A02'||id=='A05';
+  return Card(child:InkWell(onTap:onRecordTap,borderRadius:BorderRadius.circular(20),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   if(data==null)Text(tr('قالب عرض فقط · لا سجل محدد','Layout specimen · no selected record'),style:theme.textTheme.labelSmall),
+   if(auction)...[const SizedBox(height:8),media(context,height:152)],
+   const SizedBox(height:8),
+   Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    if(item)...[media(context,width:76,height:86),const SizedBox(width:10)]
+    else if(!auction)...[CircleAvatar(radius:24,backgroundColor:accent.withAlpha(20),child:Icon(spec.icon,color:accent)),const SizedBox(width:10)],
+    Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text(data?.title??(english?spec.en:spec.ar),style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
+     if(data?.subtitle!=null)Text(data!.subtitle!,style:theme.textTheme.bodySmall),
+     if(data?.status!=null)Padding(padding:const EdgeInsets.only(top:5),child:Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:4),decoration:BoxDecoration(color:accent.withAlpha(18),borderRadius:BorderRadius.circular(20)),child:Text(data!.status!,style:theme.textTheme.labelSmall))),
+    ])),
+    RecordContextMenu(page:blueprintById[id]!,english:english,onOpen:onOpen),
+   ]),
+   if(spec.media&&!item&&!auction)...[const SizedBox(height:10),media(context,height:108)],
+   const SizedBox(height:14),facts(context,spec.fields),
    if(id=='B02'||id=='B03')...[
-    const Divider(),
-    Row(children:[Expanded(child:OutlinedButton.icon(onPressed:()=>onSheet(id=='B02'?'BS14':'BS15'),icon:const Icon(Icons.tune),label:Text(tr('معاينة الاختيار','Preview selection')))),const SizedBox(width:8),const IconButton(onPressed:null,icon:Icon(Icons.remove_circle_outline)),const Text('—'),const IconButton(onPressed:null,icon:Icon(Icons.add_circle_outline))]),
+    const Divider(height:24),
+    Wrap(alignment:WrapAlignment.spaceBetween,crossAxisAlignment:WrapCrossAlignment.center,spacing:6,children:[
+     OutlinedButton.icon(onPressed:()=>onSheet(id=='B02'?'BS14':'BS15'),icon:const Icon(Icons.tune,size:18),label:Text(tr('الاختيار','Select'))),
+     Row(mainAxisSize:MainAxisSize.min,children:[IconButton(onPressed:data==null?null:onDecrement,icon:const Icon(Icons.remove_circle_outline)),Text(data?.quantityLabel??'—'),IconButton(onPressed:data==null?null:onIncrement,icon:const Icon(Icons.add_circle_outline))]),
+    ]),
    ],
-  ])));
+  ]))));
  }
 }
 class ConversationLayoutPreview extends StatelessWidget{
