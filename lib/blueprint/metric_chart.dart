@@ -21,7 +21,7 @@ class MetricChart extends StatelessWidget {
  bool valid(double? v)=>v!=null&&v.isFinite;
  bool get hasData=>categories.isNotEmpty&&series.isNotEmpty&&series.any((s)=>s.values.take(categories.length).any(valid));
  bool get categoryOnly=>const [MetricVisual.ring,MetricVisual.calendar,MetricVisual.horizontal,MetricVisual.steps].contains(visual);
- bool get validShape=>series.every((s)=>s.values.length==categories.length)&&(!categoryOnly||series.length==1);
+ bool get validShape=>series.every((s)=>s.values.length==categories.length)&&(!categoryOnly||series.length==1)&&(!categoryOnly||series.first.values.every((v)=>!valid(v)||v!>=0));
  @override Widget build(BuildContext context){
   final theme=Theme.of(context);
   final canDraw=hasData&&validShape;
@@ -32,7 +32,7 @@ class MetricChart extends StatelessWidget {
    child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     Expanded(child:canDraw?CustomPaint(painter:_MetricPainter(visual,categories,series,theme.colorScheme.outlineVariant,theme.colorScheme.onSurfaceVariant,Directionality.of(context)),size:Size.infinite):Center(child:Text(emptyLabel,textAlign:TextAlign.center))),
     if(canDraw)SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
-     for(final s in series)Padding(padding:const EdgeInsetsDirectional.only(end:12),child:Row(children:[Container(width:9,height:9,decoration:BoxDecoration(color:s.color,shape:BoxShape.circle)),const SizedBox(width:4),Text(s.label,style:theme.textTheme.labelSmall)])),
+     if(visual==MetricVisual.ring)for(var i=0;i<categories.length;i++)Padding(padding:const EdgeInsetsDirectional.only(end:12),child:Row(children:[Container(width:9,height:9,decoration:BoxDecoration(color:Color.lerp(series.first.color,theme.colorScheme.onSurfaceVariant,i/(categories.length+1)),shape:BoxShape.circle)),const SizedBox(width:4),Text(categories[i],style:theme.textTheme.labelSmall)])) else for(final s in series)Padding(padding:const EdgeInsetsDirectional.only(end:12),child:Row(children:[Container(width:9,height:9,decoration:BoxDecoration(color:s.color,shape:BoxShape.circle)),const SizedBox(width:4),Text(s.label,style:theme.textTheme.labelSmall)])),
     ])),
     if(canDraw)TextButton(onPressed:()=>showModalBottomSheet<void>(context:context,showDragHandle:true,isScrollControlled:true,builder:(c)=>SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,mainAxisSize:MainAxisSize.min,children:[
      Text(english?'Chart values':'قيم الرسم البياني',style:Theme.of(c).textTheme.titleLarge),
@@ -71,7 +71,7 @@ class _MetricPainter extends CustomPainter{
   double y(double v)=>rect.bottom-(v-min)/span*rect.height;
   final zero=y(0);
   if(visual==MetricVisual.ring){
-   final values=series.first.values.map((v)=>valid(v)&&v!>0?v:0.0).toList();
+   final values=series.first.values.map((v)=>valid(v)&&v!>0?v!:0.0).toList();
    final total=values.fold<double>(0,(a,b)=>a+b);
    if(total<=0){canvas.drawCircle(rect.center,rect.shortestSide*.32,Paint()..color=grid..style=PaintingStyle.stroke..strokeWidth=12);label(canvas,'0',rect.center-const Offset(3,6));return;}
    var start=-math.pi/2;
@@ -111,7 +111,7 @@ class _MetricPainter extends CustomPainter{
    final s=series[j];final stroke=Paint()..color=s.color..strokeWidth=2..style=PaintingStyle.stroke;
    if(visual==MetricVisual.bars||visual==MetricVisual.grouped){
     final bw=rect.width/n*.78/series.length;
-    for(var i=0;i<n;i++){final v=s.values[i];if(!valid(v))continue;final yy=y(v!);canvas.drawRect(Rect.fromLTRB(x(i)-bw*series.length/2+bw*j,math.min(yy,zero),x(i)-bw*series.length/2+bw*(j+1)-.5,math.max(yy,zero)),Paint()..color=s.color);}
+    for(var i=0;i<n;i++){final v=s.values[i];if(!valid(v))continue;final yy=y(v!);canvas.drawRect(Rect.fromLTRB(x(i)-bw*series.length/2+bw*j,math.min(yy,zero),x(i)-bw*series.length/2+bw*(j+1)-math.min(.5,bw*.2),math.max(yy,zero)),Paint()..color=s.color);}
    }else{
     final path=Path();final segment=<Offset>[];
     void flush(){
