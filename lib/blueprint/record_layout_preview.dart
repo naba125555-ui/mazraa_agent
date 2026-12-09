@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'catalog.dart';
 import 'locale_labels.dart';
-import 'brand_art.dart';
+import 'review_states.dart';
 
 /// A field-layout specimen, not a real or fabricated record. No identity,
 /// balances, bid, quantity, diagnosis or date is supplied in preview mode.
@@ -34,14 +34,14 @@ const recordLayouts=<String,RecordLayoutSpec>{
  'V19':RecordLayoutSpec('بطاقة الحملة','Campaign card',['العنوان','المنطقة','المحطات','الحالة'],Icons.vaccines_outlined),
 };
 class RecordLayoutPreview extends StatelessWidget{
- const RecordLayoutPreview({super.key,required this.id,required this.english,required this.accent,required this.onSheet});
- final String id;final bool english;final Color accent;final ValueChanged<String> onSheet;
+ const RecordLayoutPreview({super.key,required this.id,required this.english,required this.accent,required this.onSheet,required this.onOpen});
+ final String id;final bool english;final Color accent;final ValueChanged<String> onSheet,onOpen;
  String tr(String a,String b)=>english?b:a;
  @override Widget build(BuildContext context){
   final spec=recordLayouts[id];if(spec==null)return const SizedBox.shrink();
   final theme=Theme.of(context);
   return Card(child:Padding(padding:const EdgeInsets.all(15),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-   Row(children:[Expanded(child:Text(english?spec.en:spec.ar,style:theme.textTheme.titleMedium)),Icon(Icons.more_vert,color:theme.colorScheme.onSurfaceVariant)]),
+   Row(children:[Expanded(child:Text(english?spec.en:spec.ar,style:theme.textTheme.titleMedium)),RecordContextMenu(page:blueprintById[id]!,english:english,onOpen:onOpen)]),
    Text(tr('قالب عرض فقط · لا سجل محدد','Layout specimen · no selected record'),style:theme.textTheme.labelSmall),
    const SizedBox(height:10),
    if(spec.media)Container(height:128,alignment:Alignment.center,decoration:BoxDecoration(color:accent.withAlpha(16),borderRadius:BorderRadius.circular(15)),child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.image_outlined,size:34,color:accent),const SizedBox(height:6),Text(tr('صورة السجل عند الربط','Record image when connected'),style:theme.textTheme.labelSmall)]))
