@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'catalog.dart';
-import 'overlays.dart';
-import 'locale_labels.dart';
 
 enum PreviewState { unloaded, loading, content, empty, error, offline, forbidden, stale, submitting, success, failed, conflict, expired, uncertain }
 extension PreviewStateLabels on PreviewState {
@@ -88,7 +86,7 @@ class PreviewStateBody extends StatelessWidget {
    const SizedBox(height:10),OutlinedButton(onPressed:onReset,child:Text(tr('العودة للمعاينة الأساسية','Return to base preview'))),
   ])));
   // No protected data or mutating UI remains visible in error/restricted states.
-  return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[alert,if(state==PreviewState.content||state==PreviewState.stale)...[const SizedBox(height:12),IgnorePointer(child:child)]]);
+  return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[alert,if(state==PreviewState.content||state==PreviewState.stale)...[const SizedBox(height:12),if(state==PreviewState.stale)IgnorePointer(child:child)else child]]);
  }
 }
 
