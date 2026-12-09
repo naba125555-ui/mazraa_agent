@@ -349,7 +349,7 @@ class _DesignPageState extends State<DesignPage> {
   ]);
   Widget checkoutBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     scopeCard(),section(tr('العميل','Customer')),
-    Card(child:ListTile(leading:const Icon(Icons.person_search_outlined),title:Text(tr('اختيار العميل','Choose customer')),subtitle:Text(values['BS16']??tr('لم يحدد','Not selected')),trailing:const Icon(Icons.chevron_right),onTap:()=>sheet('BS16'))),
+    Card(child:ListTile(leading:const Icon(Icons.person_search_outlined),title:Text(tr('اختيار العميل','Choose customer')),subtitle:Text(uiText(values['BS16']??tr('لم يحدد','Not selected'),widget.english)),trailing:const Icon(Icons.chevron_right),onTap:()=>sheet('BS16'))),
     section(tr('المنتجات','Items')),empty(tr('السلة فارغة','Cart is empty'),tr('أضف المنتجات من نقطة البيع.','Add items from point of sale.'),icon:Icons.shopping_basket_outlined),
     TextButton.icon(onPressed:()=>open('B02'),icon:const Icon(Icons.add),label:Text(tr('العودة للمنتجات','Back to products'))),
     section(tr('الدفع والخصومات','Payment & discounts')),
@@ -366,7 +366,7 @@ class _DesignPageState extends State<DesignPage> {
     const BrandArtwork(asset:BlueprintArt.auction,accent:amber,height:154),
     const SizedBox(height:12),panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr('بيانات المزاد','Auction data'),style:const TextStyle(fontWeight:FontWeight.bold,fontSize:18)),const SizedBox(height:8),for(final f in p.fields)DataLine(label:f)])),
     section(tr('المراجعة والنشر','Review & publication')),
-    panel(Column(children:[for(final f in ['مسودة','قيد المراجعة','موافقة مستقلة','نشر مجدول','نشط عند البداية']) ListTile(dense:true,leading:Icon(Icons.radio_button_unchecked,color:accent),title:Text(f))])),
+    panel(Column(children:[for(final f in ['مسودة','قيد المراجعة','موافقة مستقلة','نشر مجدول','نشط عند البداية']) ListTile(dense:true,leading:Icon(Icons.radio_button_unchecked,color:accent),title:Text(uiText(f,widget.english)))])),
     section(tr('إجراءات المزاد','Auction actions')),links(preview:true),
   ]);
   Widget clinicalBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -403,5 +403,5 @@ class _DesignPageState extends State<DesignPage> {
 }
 class DataLine extends StatelessWidget {
   const DataLine({super.key,required this.label,this.value='—'});final String label,value;
-  @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.symmetric(vertical:9),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:Text(label,style:Theme.of(context).textTheme.bodyMedium)),const SizedBox(width:12),Flexible(child:Text(value,textAlign:TextAlign.end,style:const TextStyle(fontWeight:FontWeight.w700)))]));
+  @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.symmetric(vertical:9),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:Text(uiText(label,Localizations.localeOf(context).languageCode=='en'),style:Theme.of(context).textTheme.bodyMedium)),const SizedBox(width:12),Flexible(child:Text(value,textAlign:TextAlign.end,style:const TextStyle(fontWeight:FontWeight.w700)))]));
 }
