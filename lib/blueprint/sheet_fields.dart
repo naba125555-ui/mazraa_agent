@@ -31,7 +31,10 @@ class _SheetFieldsState extends State<SheetFields> {
    'BS05/الترتيب':['الأحدث','الأقدم'],
    'BS12/القرار':['موافقة','رفض','طلب تعديل'],
    'BS18/طريقة الدفع':['نقدي','آجل','جزئي','محفظة بموافقة العميل','تحويل بنكي'],
-   'BS28/السبب':['تلف','نقص','خطأ','سبب آخر'],
+   'BS28/نوع السبب':['تلف','نقص','خطأ','سبب آخر'],
+   'BS31/الطريقة':['نقدي','تحويل بنكي'],
+   'BS51/العملة':['YER','SAR','USD'],
+   'BS13/نوع الرمز':['باركود','QR'],
    'BS56/الأولوية':['عادية','مرتفعة','عاجلة'],
    'BS60/الخصوصية':['خاصة','مشتركة مع العميل'],
  };
@@ -52,9 +55,14 @@ class _SheetFieldsState extends State<SheetFields> {
    'BS63':{'الدواء'},
    'BS71':{'الحيوان أو المجموعة'},
    'BS74':{'الدفعة'},
+   'BS73':{'الدفعة'},
+   'BS42':{'الرف'},
  };
  final readOnlyFields=<String,Set<String>>{
-   'BS14':{'الصلاحية','الرصيد'},
+   'BS02':{'الأهلية'},
+   'BS14':{'الصلاحية','الرصيد','السعر'},
+   'BS15':{'الوحدة','الحد المسموح'},
+   'BS31':{'المبلغ المستحق'},
    'BS17':{'الحد المسموح'},
    'BS18':{'العملة'},
    'BS23':{'حالة المراجعة'},
@@ -87,21 +95,22 @@ class _SheetFieldsState extends State<SheetFields> {
    if(referenceFields[id]?.contains(f)==true)return pickReference(f);
    final options=optionFields[keyFor(f)];
    if(options!=null)return chips(f,options);
-   if(id=='BS09')return readLine(f);
+   if(id=='BS09'||(const ['BS13','BS39','BS44','BS66'].contains(id)&&f.contains('رمز')))return readLine(f);
    return input(f);
  }
  @override Widget build(BuildContext context){
-   if(single.containsKey(id))return Column(children:[for(final opt in single[id]!)RadioListTile<String>(title:Text(uiText(opt,widget.english)),value:opt,groupValue:selected,onChanged:(v){if(v==null)return;setState(()=>widget.draft[keyFor('selection')]=v);widget.onChoice(v);})]);
+   if(id!='BS04'&&single.containsKey(id))return Column(children:[for(final opt in single[id]!)RadioListTile<String>(title:Text(uiText(opt,widget.english)),value:opt,groupValue:selected,onChanged:(v){if(v==null)return;setState(()=>widget.draft[keyFor('selection')]=v);widget.onChoice(v);})]);
    if(id=='BS07'||id=='BS58')return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
      for(final source in [(Icons.photo_camera_outlined,tr('الكاميرا','Camera')),(Icons.photo_library_outlined,tr('معرض الصور','Gallery')),(Icons.attach_file,tr('ملف','File'))])
        ListTile(leading:Icon(source.$1),title:Text(source.$2),subtitle:Text(tr('يُفعّل عند اختبار الأذونات والمرفقات','Enabled when media permissions and attachments are tested')),onTap:()=>setState(()=>widget.draft[keyFor('مصدر المعاينة')]=source.$2),trailing:widget.draft[keyFor('مصدر المعاينة')]==source.$2?const Icon(Icons.check_circle_outline):null),
      if(id=='BS58')input('الوصف'),
    ]);
+   if(id=='BS04')return Column(children:[Text(tr('يحدد التوفر استقبال الإحالات الجديدة، وليس إغلاق الحالات الحالية.','Availability affects new referrals, not closure of current cases.')),for(final opt in single[id]!)RadioListTile<String>(title:Text(uiText(opt,widget.english)),value:opt,groupValue:selected,onChanged:(v){if(v!=null)widget.onChoice(v);})]);
    if(id=='BS72')return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[chips('النتيجة',['إعطاء','تأجيل','استبعاد']),input('السبب')]);
    if(id=='BS09')return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
      for(final f in widget.spec.fields)readLine(f),
      Text(tr('لا تدخل كلمات مرور حقيقية في نسخة المعاينة.','Do not enter real passwords in the design preview.')),
    ]);
-   return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:widget.spec.fields.map(field).toList());
+   return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[if(const ['BS13','BS39','BS44','BS66'].contains(id))Padding(padding:const EdgeInsets.only(bottom:10),child:Text(tr('لا تدخل رمزًا حقيقيًا في نسخة التصميم؛ يُفعّل الإدخال عند الربط الآمن.','Do not enter a real code in the design preview; input requires secure integration.'))),...widget.spec.fields.map(field)]);
  }
 }
