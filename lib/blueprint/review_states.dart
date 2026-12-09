@@ -38,10 +38,10 @@ class PreviewStateMenu extends StatelessWidget{
 
 /// All selected states are explicitly visual previews, never server outcomes.
 class PreviewStateBody extends StatelessWidget {
- const PreviewStateBody({super.key,required this.state,required this.english,required this.onReset,required this.child});
+ const PreviewStateBody({super.key,required this.state,required this.english,required this.onReset,required this.onResolve,required this.onSignIn,required this.child});
  final PreviewState state;
  final bool english;
- final VoidCallback onReset;
+ final VoidCallback onReset,onResolve,onSignIn;
  final Widget child;
  String tr(String ar,String en)=>english?en:ar;
  @override Widget build(BuildContext context){
@@ -83,6 +83,8 @@ class PreviewStateBody extends StatelessWidget {
    if(state==PreviewState.submitting)const LinearProgressIndicator(),
    if(state==PreviewState.failed)TextField(readOnly:true,decoration:InputDecoration(labelText:tr('الحقل المطلوب','Required field'),errorText:tr('راجع القيمة','Review value'))),
    if(state==PreviewState.loading)for(var i=0;i<4;i++)Padding(padding:const EdgeInsets.only(bottom:10),child:Container(height:i==0?65:36,decoration:BoxDecoration(color:theme.colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(10)))),
+   if(state==PreviewState.uncertain)OutlinedButton.icon(onPressed:onResolve,icon:const Icon(Icons.sync),label:Text(tr('فتح الطلبات غير المحسومة','Open unresolved requests'))),
+   if(state==PreviewState.expired)OutlinedButton.icon(onPressed:onSignIn,icon:const Icon(Icons.login),label:Text(tr('معاينة العودة لتسجيل الدخول','Preview sign-in return'))),
    const SizedBox(height:10),OutlinedButton(onPressed:onReset,child:Text(tr('العودة للمعاينة الأساسية','Return to base preview'))),
   ])));
   // No protected data or mutating UI remains visible in error/restricted states.
