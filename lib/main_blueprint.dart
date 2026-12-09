@@ -335,7 +335,7 @@ class _DesignPageState extends State<DesignPage> {
   ]))));
   Widget rootGroup(String ar,String en,List<String> ids)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     section(tr(ar,en)),
-    LayoutBuilder(builder:(c,s)=>GridView.count(crossAxisCount:s.maxWidth>=600?4:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),mainAxisSpacing:10,crossAxisSpacing:10,mainAxisExtent:136,children:ids.map(rootTile).toList())),
+    LayoutBuilder(builder:(c,s)=>GridView(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:s.maxWidth>=600?4:2,mainAxisSpacing:10,crossAxisSpacing:10,mainAxisExtent:136),children:ids.map(rootTile).toList())),
   ]);
   Widget homeScope()=>Card(child:Column(children:[
     ListTile(leading:Icon(Icons.warehouse_outlined,color:accent),title:Text(tr('نطاق العمل','Work scope')),subtitle:Text(tr('لا تفويض محمل','No delegation loaded')),trailing:const Icon(Icons.expand_more),onTap:()=>sheet('BS02')),
