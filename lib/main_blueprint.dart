@@ -6,6 +6,7 @@ import 'blueprint/overlays.dart';
 import 'blueprint/inputs.dart';
 import 'blueprint/route_layouts.dart';
 import 'blueprint/route_workspace.dart';
+import 'blueprint/review_states.dart';
 import 'blueprint/sheet_fields.dart';
 import 'blueprint/brand_art.dart';
 import 'blueprint/locale_labels.dart';
@@ -200,6 +201,7 @@ class DesignPage extends StatefulWidget {
 }
 class _DesignPageState extends State<DesignPage> {
   int selected=0;
+  PreviewState previewState=PreviewState.unloaded;
   final values=<String,String>{};
   BlueprintPage get p=>widget.page;
   String tr(String a,String b)=>widget.english?b:a;
@@ -390,12 +392,21 @@ class _DesignPageState extends State<DesignPage> {
   }
   @override Widget build(BuildContext context){
     final root=p.kind=='root'&&roots.contains(p.id);
-    return Scaffold(appBar:AppBar(automaticallyImplyLeading:false,leading:widget.onBack==null?null:IconButton(onPressed:leave,icon:const Icon(Icons.arrow_back)),title:Text(p.title(widget.english),style:const TextStyle(fontWeight:FontWeight.w800)),actions:[if(root) IconButton(onPressed:()=>open('G07'),icon:const Icon(Icons.notifications_outlined)),if(p.sheets.isNotEmpty)IconButton(onPressed:()=>sheet(p.sheets.first),icon:const Icon(Icons.tune_rounded))]),
+    return Scaffold(appBar:AppBar(automaticallyImplyLeading:false,leading:widget.onBack==null?null:IconButton(onPressed:leave,icon:const Icon(Icons.arrow_back)),title:Text(p.title(widget.english),style:const TextStyle(fontWeight:FontWeight.w800)),actions:[
+      PreviewStateMenu(state:previewState,english:widget.english,write:p.confirms.isNotEmpty||p.kind=='form'||p.kind=='wizard',onChanged:(s)=>setState(()=>previewState=s)),
+      if(previewState==PreviewState.unloaded)...[
+        if(root) IconButton(onPressed:()=>open('G07'),icon:const Icon(Icons.notifications_outlined)),
+        if(p.sheets.isNotEmpty)IconButton(onPressed:()=>sheet(p.sheets.first),icon:const Icon(Icons.tune_rounded)),
+        if(!root)RecordContextMenu(page:p,english:widget.english,onOpen:open),
+      ],
+    ]),
       body:SafeArea(top:false,child:ListView(key:PageStorageKey('preview-${p.id}'),padding:const EdgeInsets.fromLTRB(16,8,16,24),children:[
         PreviewNotice(english:widget.english),const SizedBox(height:14),
-        bodyForPage(),
-        if(!routeLayouts.containsKey(p.id)&&p.sheets.isNotEmpty)...[section(tr('الإطارات والإجراءات','Sheets & actions')),sheets()],
-        if(!routeLayouts.containsKey(p.id)&&p.confirms.isNotEmpty&&(p.kind!='wizard'||selected==steps.length-1))...[section(tr('نوافذ التأكيد','Confirmations')),actions()],
+        PreviewStateBody(state:previewState,english:widget.english,onReset:()=>setState(()=>previewState=PreviewState.unloaded),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          bodyForPage(),
+          if(!routeLayouts.containsKey(p.id)&&p.sheets.isNotEmpty)...[section(tr('الإطارات والإجراءات','Sheets & actions')),sheets()],
+          if(!routeLayouts.containsKey(p.id)&&p.confirms.isNotEmpty&&(p.kind!='wizard'||selected==steps.length-1))...[section(tr('نوافذ التأكيد','Confirmations')),actions()],
+        ])),
         const SizedBox(height:14),Center(child:Text('${p.id} · Blueprint V1',style:Theme.of(context).textTheme.labelSmall)),
       ])),
     );
