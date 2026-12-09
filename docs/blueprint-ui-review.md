@@ -55,3 +55,44 @@ These checks do not prove compilation, visual fidelity, widget behavior or API c
 
 Do not merge as a production release or treat all routes as feature-complete. This branch is
 the first concrete implementation toward the new architecture and visual review.
+
+
+## Second design pass — 2026-12-10
+
+The new files `lib/blueprint/route_layouts.dart`, `route_workspace.dart` and
+`sheet_fields.dart` specialize the original preview without altering the production
+entrypoint or repository.
+
+- 68 distinct route layout specifications are integrated in the preview entrypoint.
+  The remaining 23 routes use their existing startup, onboarding, login, recovery,
+  dashboard, settings, media/scanner, POS, checkout, inventory, auction, wizard,
+  conversation and calendar implementations. This is structural coverage, not 91
+  individually approved visual designs.
+- Task-specific groups distinguish read-only facts, local editable fields, selection
+  sheets, tables, status tabs, process timelines, monetary totals and linked records.
+  Transfer, procurement, stock count, return, invoice, cash shift, pickup, proposal,
+  clinical record, prescription, field visit and campaign routes now have specific
+  layouts rather than presenting a single undifferentiated form.
+- Dashboards are grouped by work responsibilities, including a financial workspace;
+  their tiles are widgets, not screenshots.
+- Bottom sheets distinguish record searches, read-only facts, locally editable fields,
+  radio/choice inputs and media-source choices. Searches cannot invent an actual record
+  or selection while no data is loaded. Password-change preview does not collect
+  passwords. Media-source preview does not request device permissions.
+- System back requests confirmation when leaving preview forms/wizards; confirmation
+  summaries omit password and selected code fields. Wizard confirmation is only offered
+  at the review stage.
+- Data tables, indicators and timelines intentionally show unloaded states rather than
+  fabricated invoices, animals, balances, bids, prescriptions or activities. Stage
+  timelines list possible stages, not claimed current statuses.
+
+Static inspection: 91 unique catalog IDs; 68 unique specialized layout IDs; every
+action/route/sheet identifier referenced by the 68 layout specs exists in the catalog
+or overlays. This does not demonstrate compilability, device behavior, or completeness
+of each process. No Flutter build, emulator, widget tests or API requests were run.
+
+Remaining work: polish each screen with populated authorized data states and dedicated
+components where appropriate; complete field and modal translation; design review of
+charts, imagery/brand assets, long labels, keyboard and accessibility; verify navigation
+and UI in the agreed joint test phase. Production integration and mutations remain
+disabled. Do not merge or call this a production release.
