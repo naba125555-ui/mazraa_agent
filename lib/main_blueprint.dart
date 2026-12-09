@@ -171,14 +171,19 @@ class Workspace extends StatefulWidget {
 class _WorkspaceState extends State<Workspace> {
   int tab=0;
   final stacks=List.generate(5,(i)=><String>[roots[i]]);
+  final visited=<int>{0};
   bool get deep=>stacks[tab].length>1;
   void open(String id){
     if(id=='G03'){widget.onExit();return;}
     if(!blueprintById.containsKey(id))return;
     setState((){
+      final stack=stacks[tab];
+      if(stack.last==id)return;
       final root=roots.indexOf(id);
-      if(root>=0){tab=root;return;}
-      if(stacks[tab].last!=id)stacks[tab].add(id);
+      if(root>=0&&!deep){tab=root;visited.add(root);return;}
+      final existing=stack.lastIndexOf(id);
+      if(existing>=0){stack.removeRange(existing+1,stack.length);return;}
+      stack.add(id);
     });
   }
   void back(){if(deep)setState(()=>stacks[tab].removeLast());else if(tab!=0)setState(()=>tab=0);}
@@ -193,8 +198,8 @@ class _WorkspaceState extends State<Workspace> {
     back();
   }
   @override Widget build(BuildContext context)=>PopScope(canPop:!deep&&tab==0,onPopInvokedWithResult:(didPop,result){if(!didPop)systemBack();},child:Scaffold(
-    body:IndexedStack(index:tab,children:List.generate(5,(i)=>IndexedStack(index:stacks[i].length-1,children:List.generate(stacks[i].length,(j)=>KeyedSubtree(key:ValueKey('$i/$j/${stacks[i][j]}'),child:DesignPage(page:blueprintById[stacks[i][j]]!,english:widget.english,mode:widget.mode,onOpen:open,onBack:j==0?null:back,onLanguage:widget.onLanguage,onTheme:widget.onTheme,onExit:widget.onExit)))))),
-    bottomNavigationBar:deep?null:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:List.generate(5,(i)=>NavigationDestination(icon:Icon(rootIcons[i]),label:blueprintById[roots[i]]!.title(widget.english)))),
+    body:IndexedStack(index:tab,children:List.generate(5,(i)=>!visited.contains(i)?const SizedBox.shrink():IndexedStack(index:stacks[i].length-1,children:List.generate(stacks[i].length,(j)=>KeyedSubtree(key:ValueKey('$i/$j/${stacks[i][j]}'),child:DesignPage(page:blueprintById[stacks[i][j]]!,english:widget.english,mode:widget.mode,onOpen:open,onBack:j==0?null:back,onLanguage:widget.onLanguage,onTheme:widget.onTheme,onExit:widget.onExit)))))),
+    bottomNavigationBar:deep?null:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState((){tab=i;visited.add(i);}),destinations:List.generate(5,(i)=>NavigationDestination(icon:Icon(rootIcons[i]),label:blueprintById[roots[i]]!.title(widget.english)))),
   ));
 }
 
@@ -309,7 +314,8 @@ class _DesignPageState extends State<DesignPage> {
     ]else if(p.id=='G08')...[
       panel(Column(children:[const CircleAvatar(radius:32,child:Icon(Icons.person_outline,size:36)),const SizedBox(height:12),Text(tr('حساب الطبيب والوكيل','Doctor & agent account')),Text(tr('الهوية والتفويضات غير محملة','Identity & permissions not loaded')),TextButton.icon(onPressed:()=>sheet('BS06'),icon:const Icon(Icons.edit_outlined),label:Text(tr('تعديل الملف الشخصي','Edit profile')))])),
       rootGroup('الحساب والإعدادات','Account & preferences',['G05','G09','G10','G11']),
-      rootGroup('الدعم والإدارة','Support & administration',['G12','G13']),
+      rootGroup('الدعم','Support',['G12']),
+      Card(child:ListTile(leading:const Icon(Icons.admin_panel_settings_outlined),title:Text(tr('معاينة مركز المراجعات المشروط','Preview conditional review center')),subtitle:Text(tr('للمراجع المستقل المخول فقط عند الربط','Authorized independent reviewer only after integration')),trailing:const Icon(Icons.chevron_right),onTap:()=>open('G13'))),
     ]else links(),
   ]);
   Widget listBody({bool catalog=false})=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -432,6 +438,7 @@ class _DesignPageState extends State<DesignPage> {
     ]),
       body:SafeArea(top:false,child:ListView(key:PageStorageKey('preview-${p.id}'),padding:const EdgeInsets.fromLTRB(16,8,16,24),children:[
         PreviewNotice(english:widget.english),const SizedBox(height:14),
+        if((p.id=='G13'||p.id=='G14')&&previewState==PreviewState.unloaded)...[Card(child:ListTile(leading:const Icon(Icons.admin_panel_settings_outlined),title:Text(tr('واجهة مراجعة مشروطة','Conditional review interface')),subtitle:Text(tr('لا تمنح المعاينة صلاحية المراجعة أو الاعتماد.','Preview grants no review or approval permission.')))),const SizedBox(height:12)],
         PreviewStateBody(state:previewState,english:widget.english,onReset:()=>setState(()=>previewState=PreviewState.unloaded),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           if(previewState==PreviewState.content&&recordLayouts.containsKey(p.id))...[RecordLayoutPreview(id:p.id,english:widget.english,accent:accent,onSheet:sheet,onOpen:open),const SizedBox(height:12)],
           if(previewState==PreviewState.content&&(p.id=='V04'||p.id=='V05'))...[ConversationLayoutPreview(english:widget.english,ai:p.id=='V05'),const SizedBox(height:12)],
