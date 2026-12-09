@@ -182,7 +182,17 @@ class _WorkspaceState extends State<Workspace> {
     });
   }
   void back(){if(deep)setState(()=>stacks[tab].removeLast());else if(tab!=0)setState(()=>tab=0);}
-  @override Widget build(BuildContext context)=>PopScope(canPop:!deep&&tab==0,onPopInvokedWithResult:(didPop,result){if(!didPop)back();},child:Scaffold(
+  Future<void> systemBack() async {
+    if(deep){
+      final page=blueprintById[stacks[tab].last]!;
+      if(page.kind=='form'||page.kind=='wizard'){
+        final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(widget.english?'Leave this form?':'مغادرة النموذج؟'),content:Text(widget.english?'Local preview inputs will not be saved.':'لن تُحفظ مدخلات المعاينة المحلية.'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(widget.english?'Stay':'البقاء')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(widget.english?'Leave':'مغادرة'))]));
+        if(ok!=true||!mounted)return;
+      }
+    }
+    back();
+  }
+  @override Widget build(BuildContext context)=>PopScope(canPop:!deep&&tab==0,onPopInvokedWithResult:(didPop,result){if(!didPop)systemBack();},child:Scaffold(
     body:IndexedStack(index:tab,children:List.generate(5,(i)=>IndexedStack(index:stacks[i].length-1,children:List.generate(stacks[i].length,(j)=>KeyedSubtree(key:ValueKey('$i/$j/${stacks[i][j]}'),child:DesignPage(page:blueprintById[stacks[i][j]]!,english:widget.english,mode:widget.mode,onOpen:open,onBack:j==0?null:back,onLanguage:widget.onLanguage,onTheme:widget.onTheme,onExit:widget.onExit)))))),
     bottomNavigationBar:deep?null:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:List.generate(5,(i)=>NavigationDestination(icon:Icon(rootIcons[i]),label:blueprintById[roots[i]]!.title(widget.english)))),
   ));
@@ -217,7 +227,7 @@ class _DesignPageState extends State<DesignPage> {
   }
   Future<void> confirm(String id) async {
     final title=blueprintConfirms[id]??id;
-    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(icon:Icon(Icons.info_outline,color:accent),title:Text(title),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text(p.title(widget.english)),const SizedBox(height:12),Text(tr('هذه نافذة معاينة. لن تُرسل العملية أو تُغيّر أي بيانات في السيرفر.','Design review only. No request will be sent or server record changed.')),if(values.isNotEmpty)...[const SizedBox(height:12),Text(tr('المدخلات المحلية:','Local inputs:')),for(final x in values.entries.where((x)=>x.value.isNotEmpty).take(5))Text(x.value,maxLines:1,overflow:TextOverflow.ellipsis)]]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(tr('رجوع','Back'))),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(tr('معاينة التأكيد','Preview confirmation')))]));
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(icon:Icon(Icons.info_outline,color:accent),title:Text(title),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text(p.title(widget.english)),const SizedBox(height:12),Text(tr('هذه نافذة معاينة. لن تُرسل العملية أو تُغيّر أي بيانات في السيرفر.','Design review only. No request will be sent or server record changed.')),if(values.isNotEmpty)...[const SizedBox(height:12),Text(tr('المدخلات المحلية:','Local inputs:')),for(final x in values.entries.where((x)=>x.value.isNotEmpty&&!x.key.contains('كلمة المرور')&&!x.key.contains('رمز')&&!x.key.startsWith('BS09/')&&!x.key.startsWith('BS39/')&&!x.key.startsWith('BS44/')&&!x.key.startsWith('BS66/')).take(5))Text(x.value,maxLines:1,overflow:TextOverflow.ellipsis)]]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(tr('رجوع','Back'))),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(tr('معاينة التأكيد','Preview confirmation')))]));
     if(ok==true&&mounted){if(id=='D02')widget.onExit();else note(tr('انتهت المعاينة دون تنفيذ العملية','Preview finished without executing an operation'));}
   }
   Widget section(String title)=>Padding(padding:const EdgeInsets.only(top:16,bottom:9),child:Text(title,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)));
@@ -237,7 +247,7 @@ class _DesignPageState extends State<DesignPage> {
   ]))));
   Widget rootGroup(String ar,String en,List<String> ids)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     section(tr(ar,en)),
-    LayoutBuilder(builder:(c,s)=>GridView.count(crossAxisCount:s.maxWidth>=600?4:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:s.maxWidth>=600?1.30:1.45,children:ids.map(rootTile).toList())),
+    LayoutBuilder(builder:(c,s)=>GridView.count(crossAxisCount:s.maxWidth>=600?4:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),mainAxisSpacing:10,crossAxisSpacing:10,mainAxisExtent:136,children:ids.map(rootTile).toList())),
   ]);
   Widget homeScope()=>Card(child:Column(children:[
     ListTile(leading:Icon(Icons.warehouse_outlined,color:accent),title:Text(tr('نطاق العمل','Work scope')),subtitle:Text(tr('لا تفويض محمل','No delegation loaded')),trailing:const Icon(Icons.expand_more),onTap:()=>sheet('BS02')),
@@ -391,7 +401,7 @@ class _DesignPageState extends State<DesignPage> {
         PreviewNotice(english:widget.english),const SizedBox(height:14),
         bodyForPage(),
         if(!routeLayouts.containsKey(p.id)&&p.sheets.isNotEmpty)...[section(tr('الإطارات والإجراءات','Sheets & actions')),sheets()],
-        if(!routeLayouts.containsKey(p.id)&&p.confirms.isNotEmpty)...[section(tr('نوافذ التأكيد','Confirmations')),actions()],
+        if(!routeLayouts.containsKey(p.id)&&p.confirms.isNotEmpty&&(p.kind!='wizard'||selected==steps.length-1))...[section(tr('نوافذ التأكيد','Confirmations')),actions()],
         const SizedBox(height:14),Center(child:Text('${p.id} · Blueprint V1',style:Theme.of(context).textTheme.labelSmall)),
       ])),
     );
