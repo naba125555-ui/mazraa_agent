@@ -6,6 +6,7 @@ import 'blueprint/overlays.dart';
 import 'blueprint/inputs.dart';
 import 'blueprint/route_layouts.dart';
 import 'blueprint/route_workspace.dart';
+import 'blueprint/sheet_fields.dart';
 
 /// Isolated visual-review entrypoint. Never authenticates or sends API requests.
 void main() {
@@ -216,8 +217,7 @@ class _DesignPageState extends State<DesignPage> {
     final draft=Map<String,String>.of(values);
     final choice=await showModalBottomSheet<String>(context:context,isScrollControlled:true,showDragHandle:true,builder:(c)=>Padding(padding:EdgeInsets.only(bottom:MediaQuery.viewInsetsOf(c).bottom),child:SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(22,2,22,22),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Text(spec.title,style:Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),const SizedBox(height:8),PreviewNotice(english:widget.english),const SizedBox(height:14),
-      if(['BS01','BS08','BS04','BS45','BS49','BS61','BS72'].contains(id)) ...spec.fields.map((f)=>ListTile(title:Text(f),leading:const Icon(Icons.radio_button_unchecked),onTap:()=>Navigator.pop(c,f)))
-      else ...spec.fields.map((f)=>Padding(padding:const EdgeInsets.only(bottom:10),child:spec.readOnly?DataLine(label:f):BlueprintInput(label:f,value:draft['$id/$f']??'',english:widget.english,onChanged:(v)=>draft['$id/$f']=v))),
+      SheetFields(spec:spec,draft:draft,english:widget.english,onChoice:(v)=>Navigator.pop(c,v)),
       const SizedBox(height:10),FilledButton(onPressed:()=>Navigator.pop(c,''),child:Text(spec.readOnly?tr('إغلاق','Close'):tr('تطبيق محلي للمعاينة','Apply locally'))),
     ])))));
     if(!mounted||choice==null)return;
