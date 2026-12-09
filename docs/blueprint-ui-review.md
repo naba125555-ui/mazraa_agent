@@ -96,3 +96,33 @@ components where appropriate; complete field and modal translation; design revie
 charts, imagery/brand assets, long labels, keyboard and accessibility; verify navigation
 and UI in the agreed joint test phase. Production integration and mutations remain
 disabled. Do not merge or call this a production release.
+
+
+## Third pass — identity, artwork and localization
+
+- The preview now uses the official `Brand.theme` tokens (forest #155A37, orange
+  #C76532, ivory #FCFAF2, mint #83C99E and the existing dark theme), Cairo, and
+  the existing Mazraa logo. Backgrounds and layout are actual Flutter widgets.
+- `lib/blueprint/brand_art.dart` adds direction-aware botanical canvas and artwork
+  widgets for onboarding, sign-in, the home/branch/auction/clinic dashboards and
+  the auction detail. Existing branded assets are reused where suitable.
+- `assets/images/agent_auction.webp` is a newly generated transparent artwork,
+  not a screenshot or a hand-coded illustration. The committed 256-pixel-wide
+  optimized preview is 6,430 bytes; its Git blob SHA was checked against the local
+  image before committing. The larger source artwork was not transferred to GitHub;
+  a higher-resolution optimized version still needs to replace this preview before
+  final high-DPI visual acceptance.
+- `lib/blueprint/insight_carousel.dart` defines eight insight panels with period
+  selection and routes to details. Chart scaffolds are real widgets and do not
+  display invented values. Actual populated charts need authorized data binding.
+- `lib/blueprint/locale_labels.dart` contains 942 Arabic/English caption entries.
+  The shared semantic layout, sheets, fields, confirmation labels and record
+  facts use the dictionary. This is not proof of complete runtime localization:
+  hardcoded text, long captions, RTL/LTR layout and accessibility need device review.
+- Static delimiter inspection of the seven modified/new Dart implementation files
+  found no unbalanced brackets. This is not Dart analysis, compilation or testing.
+  No APK was built and no API calls or production transactions were executed.
+
+The production entrypoint, server, existing assets and default branch remain
+unchanged. The visual preview is still an implementation in progress, not a
+claim that every screen or every populated state is final.
