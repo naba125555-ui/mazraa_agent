@@ -151,18 +151,47 @@ class _SignInState extends State<SignIn> {
     const SizedBox(height:26),Text(tr('تسجيل الدخول','Sign in'),style:Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight:FontWeight.w800)),Text(tr('مساحة عمل الطبيب والوكيل','Doctor & agent workspace')),const SizedBox(height:20),
     TextField(enabled:false,decoration:InputDecoration(labelText:tr('البريد الإلكتروني','Email'),prefixIcon:const Icon(Icons.email_outlined))),const SizedBox(height:12),
     TextField(readOnly:true,obscureText:hidden,decoration:InputDecoration(labelText:tr('كلمة المرور','Password'),prefixIcon:const Icon(Icons.lock_outline),suffixIcon:IconButton(onPressed:()=>setState(()=>hidden=!hidden),icon:Icon(hidden?Icons.visibility_outlined:Icons.visibility_off_outlined)))),
-    Align(alignment:AlignmentDirectional.centerEnd,child:TextButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(tr('استعادة الوصول','Recover access'))),body:Padding(padding:const EdgeInsets.all(20),child:Column(children:[PreviewNotice(english:widget.english),const SizedBox(height:16),TextField(decoration:InputDecoration(labelText:tr('البريد الإلكتروني','Email'))),const SizedBox(height:16),FilledButton(onPressed:null,child:Text(tr('إرسال','Send')))]))))),child:Text(tr('نسيت كلمة المرور؟','Forgot password?')))),
+    Align(alignment:AlignmentDirectional.centerEnd,child:TextButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>RecoveryPreview(english:widget.english))),child:Text(tr('نسيت كلمة المرور؟','Forgot password?')))),
     FilledButton(onPressed:null,child:Text(tr('تسجيل الدخول','Sign in'))),const SizedBox(height:16),PreviewNotice(english:widget.english),const SizedBox(height:10),
     OutlinedButton.icon(onPressed:widget.onPreview,icon:const Icon(Icons.visibility_outlined),label:Text(tr('معاينة الواجهات دون تسجيل دخول','Preview interfaces without signing in'))),
     TextButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(tr('الدعم والمساعدة','Help & support'))),body:ListView(padding:const EdgeInsets.all(18),children:[PreviewNotice(english:widget.english),const SizedBox(height:12),Text(tr('إذا لم تتمكن من الدخول فتواصل مع إدارة المؤسسة لتأكيد حالة الحساب والتفويض.','If you cannot sign in, contact your organization to verify account eligibility and delegation.'))])))),icon:const Icon(Icons.help_outline),label:Text(tr('الدعم والمساعدة','Help & support'))),
   ]))));
 }
+class RecoveryPreview extends StatelessWidget {
+  const RecoveryPreview({super.key,required this.english});final bool english;
+  String tr(String a,String b)=>english?b:a;
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(tr('استعادة الوصول','Recover access'))),body:BotanicalCanvas(child:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
+    PreviewNotice(english:english),const SizedBox(height:18),
+    Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Icon(Icons.lock_reset,size:56,color:Theme.of(context).colorScheme.primary),const SizedBox(height:12),
+      Text(tr('استعادة الوصول إلى الحساب','Recover account access'),style:Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height:8),Text(tr('أدخل معرف الحساب عند تفعيل الربط. طريقة التحقق تعتمد على ما يدعمه السيرفر؛ لا نفترض رسالة أو رمز OTP.','Enter your account identifier when connected. Verification depends on server support; no SMS or OTP is assumed.')),
+      const SizedBox(height:16),TextField(readOnly:true,decoration:InputDecoration(labelText:tr('البريد الإلكتروني','Email'),prefixIcon:const Icon(Icons.email_outlined))),
+      const SizedBox(height:12),FilledButton(onPressed:null,child:Text(tr('متابعة الاستعادة','Continue recovery'))),
+      const SizedBox(height:8),Text(tr('لا يُرسل أي طلب أو رمز في المعاينة.','No request or code is sent in preview.'),style:Theme.of(context).textTheme.labelSmall),
+      TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr('العودة لتسجيل الدخول','Return to sign in'))),
+    ]))),
+  ])))));
+}
 class Eligibility extends StatelessWidget {
   const Eligibility({super.key,required this.english,required this.onEnter,required this.onBack});final bool english;final VoidCallback onEnter,onBack;
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(leading:IconButton(onPressed:onBack,icon:const Icon(Icons.arrow_back)),title:Text(english?'Eligibility & scope':'الأهلية ونطاق العمل')),body:ListView(padding:const EdgeInsets.all(20),children:[
+  String tr(String a,String b)=>english?b:a;
+  Future<void> scope(BuildContext context)async {
+    await showModalBottomSheet<void>(context:context,isScrollControlled:true,showDragHandle:true,builder:(c)=>SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.all(18),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Text(tr('نطاق العمل','Work scope'),style:Theme.of(c).textTheme.titleLarge),const SizedBox(height:10),
+      PreviewNotice(english:english),const SizedBox(height:12),
+      SheetFields(spec:blueprintSheets['BS02']!,draft:<String,String>{},english:english,onChoice:(_){}),
+      FilledButton(onPressed:()=>Navigator.pop(c),child:Text(tr('إغلاق المعاينة','Close preview'))),
+    ]))));
+  }
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(leading:IconButton(onPressed:onBack,icon:const Icon(Icons.arrow_back)),title:Text(tr('الأهلية ونطاق العمل','Eligibility & scope'))),body:ListView(padding:const EdgeInsets.all(20),children:[
     PreviewNotice(english:english),const SizedBox(height:20),const BrandMark(size:72),const SizedBox(height:20),
-    for(final f in blueprintById['G05']!.fields) Card(child:ListTile(title:Text(uiText(f,english)),subtitle:Text(english?'Not connected':'بانتظار الربط'),leading:const Icon(Icons.lock_outline))),
-    const SizedBox(height:20),FilledButton(onPressed:onEnter,child:Text(english?'Open design workspace':'دخول مساحة معاينة التصميم')),
+    Text(tr('حالة الحساب والتفويضات','Account and delegations'),style:Theme.of(context).textTheme.titleLarge),
+    for(final f in ['حالة الحساب','الترخيص الطبي','تاريخ انتهاء الترخيص','المؤسسة','المخزن','الصندوق','التفويضات']) Card(child:ListTile(title:Text(uiText(f,english)),subtitle:Text(tr('بانتظار التحقق','Awaiting verification')),leading:const Icon(Icons.lock_outline))),
+    const SizedBox(height:12),OutlinedButton.icon(onPressed:()=>scope(context),icon:const Icon(Icons.warehouse_outlined),label:Text(tr('معاينة اختيار نطاق العمل','Preview work scope selection'))),
+    Text(tr('الأهلية الطبية مستقلة عن تفويض المخزن. الدخول إلى المعاينة لا يمنح أي صلاحية حقيقية.','Clinical eligibility is independent of warehouse delegation. Entering preview grants no actual permission.')),
+    const SizedBox(height:16),FilledButton(onPressed:onEnter,child:Text(tr('دخول مساحة معاينة التصميم','Open design workspace'))),
+    TextButton(onPressed:onBack,child:Text(tr('العودة لتسجيل الدخول','Return to sign in'))),
   ]));
 }
 class Workspace extends StatefulWidget {
