@@ -439,7 +439,7 @@ class _DesignPageState extends State<DesignPage> {
       body:SafeArea(top:false,child:ListView(key:PageStorageKey('preview-${p.id}'),padding:const EdgeInsets.fromLTRB(16,8,16,24),children:[
         PreviewNotice(english:widget.english),const SizedBox(height:14),
         if((p.id=='G13'||p.id=='G14')&&previewState==PreviewState.unloaded)...[Card(child:ListTile(leading:const Icon(Icons.admin_panel_settings_outlined),title:Text(tr('واجهة مراجعة مشروطة','Conditional review interface')),subtitle:Text(tr('لا تمنح المعاينة صلاحية المراجعة أو الاعتماد.','Preview grants no review or approval permission.')))),const SizedBox(height:12)],
-        PreviewStateBody(state:previewState,english:widget.english,onReset:()=>setState(()=>previewState=PreviewState.unloaded),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        PreviewStateBody(state:previewState,english:widget.english,onReset:()=>setState(()=>previewState=PreviewState.unloaded),onResolve:()=>open('G11'),onSignIn:()=>open('G03'),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           if(previewState==PreviewState.content&&recordLayouts.containsKey(p.id))...[RecordLayoutPreview(id:p.id,english:widget.english,accent:accent,onSheet:sheet,onOpen:open),const SizedBox(height:12)],
           if(previewState==PreviewState.content&&(p.id=='V04'||p.id=='V05'))...[ConversationLayoutPreview(english:widget.english,ai:p.id=='V05'),const SizedBox(height:12)],
           bodyForPage(),
