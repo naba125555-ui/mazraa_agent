@@ -16,6 +16,7 @@ import 'blueprint/sheet_review.dart';
 import 'blueprint/brand_art.dart';
 import 'blueprint/locale_labels.dart';
 import 'blueprint/insight_carousel.dart';
+import 'blueprint/report_workspace.dart';
 import 'presentation/design/brand_theme.dart';
 
 /// Isolated visual-review entrypoint. Never authenticates or sends API requests.
@@ -440,7 +441,7 @@ class _DesignPageState extends State<DesignPage> {
   ]);
   Widget inventoryBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     scopeCard(),section(tr('حالة المخزون','Stock health')),
-    LayoutBuilder(builder:(c,s)=>Wrap(spacing:10,runSpacing:10,children:[for(final f in ['المتاح','المحجوز','الناقص','قرب الانتهاء']) SizedBox(width:(s.maxWidth-10)/2,child:panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.inventory_2_outlined,color:accent),const SizedBox(height:8),const Text('—',style:TextStyle(fontSize:26,fontWeight:FontWeight.bold)),Text(f)])))])),
+    LayoutBuilder(builder:(c,s)=>Wrap(spacing:10,runSpacing:10,children:[for(final f in ['المتاح','المحجوز','الناقص','قرب الانتهاء']) SizedBox(width:(s.maxWidth-10)/2,child:panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.inventory_2_outlined,color:accent),const SizedBox(height:8),const Text('—',style:TextStyle(fontSize:26,fontWeight:FontWeight.bold)),Text(uiText(f,widget.english))])))])),
     section(tr('الأصناف','Items')),listBody(),const SizedBox(height:12),FilledButton.icon(onPressed:()=>open('B09'),icon:const Icon(Icons.add),label:Text(tr('طلب تغذية','Request stock'))),
   ]);
   Widget auctionDetailBody()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -458,6 +459,7 @@ class _DesignPageState extends State<DesignPage> {
     if(p.id=='V03') FilledButton(onPressed:()=>confirm('D24'),child:Text(tr('معاينة قرار الإحالة','Preview referral decision'))),
   ]);
   Widget bodyForPage(){
+    if(reportCategories.containsKey(p.id))return ReportWorkspace(id:p.id,english:widget.english,onSheet:sheet,onOpen:open);
     final layout=routeLayouts[p.id];
     if(layout!=null)return RouteWorkspace(page:p,layout:layout,english:widget.english,accent:accent,values:values,onOpen:open,onSheet:sheet,onConfirm:confirm);
     switch(p.id){
