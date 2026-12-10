@@ -8,6 +8,7 @@ import '../presentation/shared/widgets.dart';
 import '../presentation/shell.dart';
 import '../presentation/features/home_insights_carousel.dart';
 import 'brand_art.dart';
+import 'connected_extensions.dart';
 
 /// The five blueprint roots use real session, grant and operation controllers.
 /// Legacy screen IDs are intentionally retained internally so real IDs, seeds,
@@ -44,7 +45,8 @@ class _ConnectedShellState extends State<ConnectedShell> with WidgetsBindingObse
  void select(int i){setState((){tab=i;visited.add(i);});}
  void open(String route,{int? id,Json? seed}){
   final app=context.app;
-  if(!implementedScreens.contains(route)||!app.canOpen(screen(route))){
+  final extra=connectedExtraRoutes.contains(route);
+  if(extra?!canOpenExtra(context,route):(!implementedScreens.contains(route)||!app.canOpen(screen(route)))){
    toast(context,context.tr('الخدمة غير متاحة ضمن صلاحياتك الحالية.','Service unavailable under current permissions.'));return;
   }
   if(route=='H05'){select(0);keys[0].currentState?.popUntil((r)=>r.isFirst);return;}
@@ -57,7 +59,7 @@ class _ConnectedShellState extends State<ConnectedShell> with WidgetsBindingObse
   if(observer.stack.any((r)=>r.settings.name==signature)){
    nav.popUntil((r)=>r.settings.name==signature);return;
   }
-  nav.push(MaterialPageRoute<void>(settings:RouteSettings(name:signature),builder:(_)=>ScreenPage(route,id:id,seed:seed??{})));
+  nav.push(MaterialPageRoute<void>(settings:RouteSettings(name:signature),builder:(_)=>extra?ConnectedExtraPage(route):ScreenPage(route,id:id,seed:seed??{})));
  }
  Widget root(int i)=>i==4?const ScreenPage('H08'):ConnectedHub(section:i);
  @override Widget build(BuildContext context){
@@ -97,7 +99,7 @@ class _DepthObserver extends NavigatorObserver{
  @override void didPush(Route<dynamic> route,Route<dynamic>? previousRoute){stack.add(route);onChanged(stack.length);}
  @override void didPop(Route<dynamic> route,Route<dynamic>? previousRoute){stack.remove(route);onChanged(stack.length);}
  @override void didRemove(Route<dynamic> route,Route<dynamic>? previousRoute){stack.remove(route);onChanged(stack.length);}
- @override void didReplace({Route<dynamic>? newRoute,Route<dynamic>? oldRoute}){final i=stack.indexOf(oldRoute!);if(i>=0&&newRoute!=null)stack[i]=newRoute;onChanged(stack.length);}
+ @override void didReplace({Route<dynamic>? newRoute,Route<dynamic>? oldRoute}){final i=oldRoute==null?-1:stack.indexOf(oldRoute);if(i>=0){if(newRoute!=null){stack[i]=newRoute;}else{stack.removeAt(i);}}else if(newRoute!=null){stack.add(newRoute);}onChanged(stack.length);}
 }
 class _HubLink{
  const _HubLink(this.id,this.ar,this.en,this.icon,{this.mask=0});
@@ -110,7 +112,8 @@ class ConnectedHub extends StatelessWidget{
   _HubLink('T02','نقطة البيع','Point of sale',Icons.point_of_sale_outlined,mask:Cap.sell|Cap.cash),
   _HubLink('T06','فواتير البيع','Sales invoices',Icons.receipt_long_outlined),
   _HubLink('T09','عروض الأسعار','Quotations',Icons.request_quote_outlined),
-  _HubLink('T08','مرتجعات البيع','Sales returns',Icons.assignment_return_outlined),
+  _HubLink('B17-live','المرتجعات','Returns',Icons.assignment_return_outlined),
+  _HubLink('B20-live','دليل العملاء','Customers',Icons.people_outline),
  ];
  static const branchStock=[
   _HubLink('I01','المخزون','Inventory',Icons.inventory_2_outlined),
@@ -132,6 +135,7 @@ class ConnectedHub extends StatelessWidget{
   _HubLink('N05','كشف الحساب','Statements',Icons.article_outlined),
   _HubLink('N06','القيود','Journal',Icons.receipt_long_outlined),
   _HubLink('N07','التسويات','Settlements',Icons.account_balance_outlined),
+  _HubLink('B28-live','مطالبات الرد','Refund claims',Icons.payments_outlined),
  ];
  static const branchServices=[
   _HubLink('P01','نقاط الاستلام','Pickup points',Icons.location_on_outlined),
@@ -155,7 +159,7 @@ class ConnectedHub extends StatelessWidget{
   _HubLink('F05','الزيارات','Visits',Icons.location_on_outlined),
   _HubLink('F09','الحملات','Campaigns',Icons.vaccines_outlined),
  ];
- bool allowed(BuildContext c,_HubLink l)=>c.app.canOpen(screen(l.id))&&(l.mask==0||c.app.allows(l.mask));
+ bool allowed(BuildContext c,_HubLink l)=>connectedExtraRoutes.contains(l.id)?canOpenExtra(c,l.id):c.app.canOpen(screen(l.id))&&(l.mask==0||c.app.allows(l.mask));
  Widget group(BuildContext c,String title,List<_HubLink> links){
   final items=links.where((l)=>allowed(c,l)).toList();
   if(items.isEmpty)return const SizedBox.shrink();
