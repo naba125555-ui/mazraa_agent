@@ -31,7 +31,7 @@ class BusinessPage extends StatelessWidget{
     if(screen=='T01')return const BusinessHub();
     if(screen=='T02')return const PointOfSale();
     if(screen=='N08')return const BusinessInsights();
-    if(screen=='N05')return const AccountStatement();
+    if(screen=='N05')return AccountStatement(initialParty:obj(seed['party']),initialSupplier:seed['supplier']==true);
     if(screen=='N06') return PagedRecords(
       load: (afterId) async => [
         for (final row in await app.page('/api/agent/finance/journals',afterId:afterId,query:app.scoped()))
@@ -656,11 +656,13 @@ class _BusinessInsightsState extends State<BusinessInsights>{
     });}
 }
 class AccountStatement extends StatefulWidget{
-  const AccountStatement({super.key});
+  const AccountStatement({super.key,this.initialParty=const {},this.initialSupplier=false});
+  final Json initialParty;final bool initialSupplier;
   @override State<AccountStatement> createState()=>_AccountStatementState();
 }
 class _AccountStatementState extends State<AccountStatement>{
   bool supplier=false;Json? party;
+  @override void initState(){super.initState();supplier=widget.initialSupplier;party=widget.initialParty.isEmpty?null:widget.initialParty;}
   @override Widget build(BuildContext context)=>PageBody(children:[
     SwitchListTile(title:Text(context.tr('حساب مورد','Supplier account')),value:supplier,onChanged:(v)=>setState((){supplier=v;party=null;})),
     OutlinedButton.icon(onPressed:()async{final selected=await chooseReference(context,supplier?'statementSuppliers':'statementCustomers');if(selected!=null)setState(()=>party=selected);},
