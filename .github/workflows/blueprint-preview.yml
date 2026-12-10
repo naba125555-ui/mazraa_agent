@@ -1,8 +1,8 @@
-name: Blueprint preview ARM64
+name: Connected Mazraa Agent ARM64
 on:
   push:
     branches: ['redesign/blueprint-ui-v1']
-    paths: ['.github/workflows/blueprint-preview.yml', 'lib/blueprint/**', 'lib/main_blueprint.dart', 'test/blueprint_visual_test.dart', 'assets/images/agent_auction.webp']
+    paths: ['.github/workflows/blueprint-preview.yml', 'lib/**', 'test/connected_blueprint_test.dart', 'assets/images/agent_auction.webp']
   workflow_dispatch:
 permissions:
   contents: read
@@ -62,41 +62,41 @@ jobs:
           p=Path('android/app/build.gradle.kts')
           s=p.read_text()
           assert 'applicationId = "com.mazraa.agent"' in s
-          p.write_text(s.replace('applicationId = "com.mazraa.agent"', 'applicationId = "com.mazraa.agent.preview"'))
+          p.write_text(s.replace('applicationId = "com.mazraa.agent"', 'applicationId = "com.mazraa.agent.connected"'))
           p=Path('android/app/src/main/AndroidManifest.xml')
           s=p.read_text()
-          p.write_text(s.replace('android:label="@string/app_name"', 'android:label="Mazraa Preview"'))
+          p.write_text(s.replace('android:label="@string/app_name"', 'android:label="Mazraa Agent"'))
           PY
           flutter pub get
-      - name: Compile compact isolated design APK
+      - name: Compile compact connected ARM64 APK
         run: |
-          flutter build apk --release --no-pub -t lib/main_blueprint.dart --target-platform android-arm64 --split-per-abi --tree-shake-icons --obfuscate --split-debug-info=build/blueprint-symbols
+          flutter build apk --release --no-pub -t lib/main_connected.dart --target-platform android-arm64 --split-per-abi --tree-shake-icons --obfuscate --split-debug-info=build/blueprint-symbols
           apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           test -s "$apk"
           mkdir -p build/blueprint-delivery
-          cp "$apk" build/blueprint-delivery/mazraa-agent-preview-arm64.apk
+          cp "$apk" build/blueprint-delivery/mazraa-agent-connected-arm64.apk
           git rev-parse HEAD > build/blueprint-delivery/SOURCE_COMMIT.txt
-          (cd build/blueprint-delivery && sha256sum mazraa-agent-preview-arm64.apk > SHA256.txt)
+          (cd build/blueprint-delivery && sha256sum mazraa-agent-connected-arm64.apk > SHA256.txt)
           stat -c '%s' "$apk" > build/blueprint-delivery/SIZE_BYTES.txt
           echo "APK bytes: $(cat build/blueprint-delivery/SIZE_BYTES.txt)" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload APK immediately
         uses: actions/upload-artifact@v4
         with:
-          name: mazraa-agent-preview-arm64
+          name: mazraa-agent-connected-arm64
           path: build/blueprint-delivery/
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
-      - name: Render and compare blueprint screen coverage
+      - name: Verify connected authentication and permissions
         run: |
           set -o pipefail
           mkdir -p build/blueprint-previews
-          flutter test --no-pub test/blueprint_visual_test.dart --reporter expanded 2>&1 | tee build/blueprint-previews/TEST_REPORT.txt
-      - name: Upload actual Flutter render captures and test report
+          flutter test --no-pub test/connected_blueprint_test.dart --reporter expanded 2>&1 | tee build/blueprint-previews/TEST_REPORT.txt
+      - name: Upload connected verification report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mazraa-blueprint-screen-previews
+          name: mazraa-connected-verification
           path: build/blueprint-previews/
           if-no-files-found: warn
           retention-days: 14
