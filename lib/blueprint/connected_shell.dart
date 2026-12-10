@@ -118,20 +118,18 @@ class ConnectedHub extends StatelessWidget{
  ];
  static const branchStock=[
   _HubLink('W-inventory','المخزون','Inventory',Icons.inventory_2_outlined),
-  _HubLink('I05','تنبيهات المخزون','Stock alerts',Icons.warning_amber),
   _HubLink('W-transfers','التغذية والتحويلات','Stock requests & transfers',Icons.swap_horiz),
   _HubLink('W-count','الجرد والفروقات','Stock count & differences',Icons.fact_check_outlined),
   _HubLink('W-purchase','المشتريات والموردون','Purchases & suppliers',Icons.add_shopping_cart_outlined),
-  _HubLink('T14','مرتجع شراء','Purchase returns',Icons.assignment_return_outlined),
  ];
  static const branchFinance=[
   _HubLink('W-cash','الصناديق والورديات','Cashboxes & shifts',Icons.account_balance_wallet_outlined),
   _HubLink('W-accounts','الحسابات والتسويات','Accounts & settlements',Icons.account_balance_outlined),
-  _HubLink('B28-live','مطالبات الرد','Refund claims',Icons.payments_outlined),
  ];
  static const branchServices=[
   _HubLink('W-pickup','نقاط الاستلام والطلبات','Pickup points & orders',Icons.location_on_outlined),
   _HubLink('G01','المقترحات','Proposals',Icons.lightbulb_outline),
+  _HubLink('W-reviews','المراجعات والسياسات','Reviews & policies',Icons.fact_check_outlined),
   _HubLink('N08','تقارير الفرع','Branch reports',Icons.bar_chart_rounded),
  ];
  static const auction=[
@@ -140,14 +138,10 @@ class ConnectedHub extends StatelessWidget{
  ];
  static const clinic=[
   _HubLink('C01','الاستشارات والإحالات','Consultations',Icons.forum_outlined),
-  _HubLink('C12','الوصفات الطبية','Prescriptions',Icons.medication_outlined),
-  _HubLink('C13','صرف الأدوية','Dispensing',Icons.medical_services_outlined),
-  _HubLink('C14','طلبات الوصفات','Prescription orders',Icons.receipt_long_outlined),
+  _HubLink('W-prescriptions','الوصفات والصرف','Prescriptions & dispensing',Icons.medication_outlined),
  ];
  static const field=[
-  _HubLink('F01','المهام الميدانية','Field tasks',Icons.assignment_outlined),
-  _HubLink('F03','تقويم الزيارات','Calendar',Icons.calendar_month_outlined),
-  _HubLink('F05','الزيارات','Visits',Icons.location_on_outlined),
+  _HubLink('W-field','المهام والزيارات','Tasks & visits',Icons.assignment_outlined),
   _HubLink('F09','الحملات','Campaigns',Icons.vaccines_outlined),
  ];
  bool allowed(BuildContext c,_HubLink l)=>connectedWorkspaces.containsKey(l.id)?canOpenWorkspace(c,l.id):connectedExtraRoutes.contains(l.id)?canOpenExtra(c,l.id):c.app.canOpen(screen(l.id))&&(l.mask==0||c.app.allows(l.mask));
@@ -199,7 +193,8 @@ class ConnectedHub extends StatelessWidget{
     const SizedBox(height:12),
     if(app.accessError!=null)Notice(failureText(c,app.accessError!),error:true),
     if(section!=3)scopeCard(c),
-    if(section==0||section==1)...[
+    if(section==1&&app.grant==null)Notice(c.tr('اختر تفويضًا نشطًا لعرض خدمات الفرع.','Select an active delegation to access branch services.')),
+    if(section==0||(section==1&&app.grant!=null))...[
      const SizedBox(height:12),const HomeInsightsCarousel(),
     ],
     if(section==0)...[
@@ -211,7 +206,6 @@ class ConnectedHub extends StatelessWidget{
      group(c,c.tr('المخزون والتوريد','Inventory & supply'),branchStock),
      group(c,c.tr('المالية والصناديق','Finance & cashboxes'),branchFinance),
      group(c,c.tr('خدمات الفرع','Branch services'),branchServices),
-     if(app.grant==null)Notice(c.tr('اختر تفويضًا نشطًا لعرض خدمات الفرع.','Select an active delegation to access branch services.')),
     ],
     if(section==2)...[
      group(c,c.tr('إدارة المزادات','Auction management'),auction),

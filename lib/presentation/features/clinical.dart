@@ -35,7 +35,11 @@ class ClinicalPage extends StatelessWidget{
         itemBuilder: (row)=>_ConsultationTile(caseRow:row),
       );
     }
-    if((screen=='C12'||screen=='C13'||screen=='C14')&&id==null)return Resource(load:()=>app.all('/api/vet/prescriptions'),builder:(data,refresh)=>PageBody(children:[
+    if(screen=='C14')return Resource(load:()=>app.all('/api/vet/prescription-orders',query:app.scoped()),builder:(orders,r)=>PageBody(children:[
+      Notice(context.tr('يقبل العميل عرض الوصفة من تطبيقه. تظهر هنا طلبات الصرف المصرح لك بها.','The customer accepts the prescription in their app. Authorized dispensing orders appear here.')),
+      for(final order in rows(orders))RecordTile(order,onTap:()=>openOperation(context,'releasePrescription',id:numId(payload(order)['orderId']),seed:order)),
+    ]));
+    if((screen=='C12'||screen=='C13')&&id==null)return Resource(load:()=>app.all('/api/vet/prescriptions'),builder:(data,refresh)=>PageBody(children:[
       if(rows(data).isEmpty)const Empty(),for(final row in rows(data).reversed)RecordTile(row,icon:Icons.medication_outlined,onTap:()=>context.open(screen,id:numId(row['id'])))]));
     if(id==null)return const Empty();
     if(screen=='C03')return Resource(load:()=>app.all('/api/vet/cases/$id/shared-ai'),builder:(data,refresh)=>PageBody(children:[
@@ -86,10 +90,7 @@ class ClinicalPage extends StatelessWidget{
       if(screen=='C09'||screen=='C15'||screen=='C16')return OperationPage(embedded:true,operation:operations[screen=='C09'?'appointment':screen=='C15'?'workflow':'closeCase']!,id:id,seed:versioned);
       if(screen=='C10')return PrescriptionDraft(caseId:id!,seed:versioned);
       if(screen=='C13')return OperationPage(embedded:true,operation:operations['dispense']!,id:id,seed:versioned,initial:{'customerId':row['customerId']});
-      if(screen=='C14')return Resource(load:()=>app.all('/api/vet/prescription-orders',query:app.scoped()),builder:(orders,r)=>PageBody(children:[
-        Notice(context.tr('يقبل العميل عرض الوصفة من تطبيقه. تظهر هنا طلبات الصرف المصرح لك بها.','The customer accepts the prescription in their app. Authorized dispensing orders appear here.')),
-        for(final order in rows(orders))RecordTile(order,onTap:()=>openOperation(context,'releasePrescription',id:numId(payload(order)['orderId']),seed:order)),
-      ]));
+
       return PageBody(children:[Facts(d),Heading(context.tr('الأدوية والكميات','Medicines and quantities')),
         for(final line in maps(d['lines']))Padding(padding:const EdgeInsets.only(bottom:12),child:ItemFacts(line)),
         if(app.allows(290)&&app.access.dispenser)_RouteTile('C13',Icons.medication_outlined,id:id),

@@ -61,6 +61,7 @@ void main(){
   await t.tap(find.descendant(of:nav,matching:find.text('الفرع')));await settle(t);
   expect(find.text('نقطة البيع'),findsNothing);
   expect(find.text('اختر تفويضًا نشطًا لعرض خدمات الفرع.'),findsOneWidget);
+  expect(repo.writes,isEmpty);
   await t.pumpWidget(const SizedBox.shrink());app.dispose();
  });
 }

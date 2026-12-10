@@ -4,11 +4,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'application/agent_app.dart';
 import 'data/remote_repository.dart';
 import 'domain/models.dart';
-import 'main_blueprint.dart' show Intro,BrandMark;
+import 'main_blueprint.dart' show BrandMark;
 import 'blueprint/connected_shell.dart';
 import 'presentation/design/brand_theme.dart';
 import 'presentation/shared/scope.dart';
 import 'presentation/shared/widgets.dart';
+import 'presentation/shared/forms.dart';
 
 void main(){
  WidgetsFlutterBinding.ensureInitialized();
@@ -40,8 +41,8 @@ class _ConnectedAgentState extends State<ConnectedAgent>{
    theme:Brand.theme(Brightness.light),darkTheme:Brand.theme(Brightness.dark),
    themeMode:app.theme=='dark'?ThemeMode.dark:app.theme=='light'?ThemeMode.light:ThemeMode.system,
    home:!introLoaded||app.starting?const Scaffold(body:Center(child:CircularProgressIndicator())):
-    app.signedIn?ConnectedShell(key:ValueKey(app.repo.session!.userId)):
-    !introDone?Intro(english:!app.ar,onDone:finishIntro,onLanguage:(en)=>app.preferences(language:en?'en':'ar')):
+    app.signedIn?CompactOperationScope(child:ConnectedShell(key:ValueKey(app.repo.session!.userId))):
+    !introDone?ConnectedIntro(onDone:finishIntro):
     const ConnectedSignIn(),
   )));
  }
@@ -104,4 +105,23 @@ Future<void> showConnectedPreferences(BuildContext context) async {
   ]))));
  });
  if(result!=null&&context.mounted)await app.preferences(language:result.$1,theme:result.$2);
+}
+
+class ConnectedIntro extends StatelessWidget{
+ const ConnectedIntro({super.key,required this.onDone});final VoidCallback onDone;
+ @override Widget build(BuildContext context){
+  final theme=Theme.of(context);
+  return Scaffold(body:SafeArea(child:LayoutBuilder(builder:(c,box)=>SingleChildScrollView(padding:const EdgeInsets.all(24),child:ConstrainedBox(constraints:BoxConstraints(minHeight:(box.maxHeight-48).clamp(0.0,double.infinity).toDouble()),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+   Row(children:[const BrandMark(size:46),const SizedBox(width:10),Expanded(child:Text(context.tr('مزرعتي','Mazraa'),style:theme.textTheme.titleLarge)),IconButton(tooltip:context.tr('اللغة والمظهر','Language & appearance'),onPressed:()=>showConnectedPreferences(context),icon:const Icon(Icons.tune)),TextButton(onPressed:onDone,child:Text(context.tr('تخطي','Skip')))]),
+   Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    const SizedBox(height:20),const Center(child:BrandMark(size:96)),const SizedBox(height:20),
+    Text(context.tr('مرحبًا بك في مزرعتي','Welcome to Mazraa'),textAlign:TextAlign.center,style:theme.textTheme.headlineSmall),
+    const SizedBox(height:8),Text(context.tr('مساحة عمل الطبيب والوكيل','Doctor & agent workspace'),textAlign:TextAlign.center),
+    const SizedBox(height:22),
+    for(final row in [(Icons.storefront_outlined,'إدارة الفرع','Branch management','المخزون والمبيعات والمالية','Inventory, sales and finance'),(Icons.gavel_outlined,'المزادات','Auctions','الإنشاء والمتابعة والتسليم','Create, monitor and fulfill'),(Icons.medical_services_outlined,'الطبي والميدان','Medical & field','الاستشارات والزيارات والحملات','Consultations, visits and campaigns')])
+     Padding(padding:const EdgeInsets.only(bottom:8),child:Card(child:ListTile(leading:Icon(row.$1,color:theme.colorScheme.primary),title:Text(context.tr(row.$2,row.$3)),subtitle:Text(context.tr(row.$4,row.$5))))),
+   ]),
+   Padding(padding:const EdgeInsets.only(top:24),child:FilledButton(onPressed:onDone,child:Text(context.tr('ابدأ','Get started')))),
+  ]))))));
+ }
 }

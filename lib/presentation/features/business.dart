@@ -232,6 +232,13 @@ class BusinessPage extends StatelessWidget{
             : row['status']=='Approved' && app.allows(Cap.cash);
         if (!receivable) return PageBody(children: [StatusTag(str(row['status'])), Facts(d),
           for (final line in maps(d['lines'])) RecordDetails(line)]);
+        if(screen=='I08'&&CompactOperationScope.active(context))return PageBody(children:[
+          StatusTag(str(row['status'])),Facts(row,fields:['id','warehouseId','otherWarehouseId']),
+          Heading(context.tr('الأصناف والكميات','Items & quantities')),
+          for(final line in maps(d['lines']))Padding(padding:const EdgeInsets.only(bottom:8),child:Card(child:Padding(padding:const EdgeInsets.all(12),child:Facts(line,fields:['productVariantId','batchNumber','sent','received','resolved'])))),
+          FilledButton.icon(onPressed:()async{await openOperation(context,'receiveTransfer',id:id,seed:row);refresh();},icon:const Icon(Icons.inventory_outlined),label:Text(context.tr('استلام كلي أو جزئي','Receive stock'))),
+          const SizedBox(height:8),OutlinedButton.icon(onPressed:()async{await openOperation(context,'transferException',id:id,seed:row);refresh();},icon:const Icon(Icons.warning_amber_outlined),label:Text(context.tr('تسجيل استثناء','Record exception'))),
+        ]);
         return OperationPage(embedded:true,operation:operations[screen=='I08'?'receiveTransfer':'receivePurchase']!,id:id,seed:row);
       }
       if (screen=='N07') {
@@ -700,23 +707,28 @@ class AuctionWizard extends StatefulWidget{
 class _AuctionWizardState extends State<AuctionWizard>{
   final form=GlobalKey<FormState>();
   String? scheduleError;
+  int step=0;
+  @override void initState(){super.initState();step=widget.screen=='A03'?1:widget.screen=='A04'?2:0;}
   @override Widget build(BuildContext context){final app=context.app,draft=app.auctionDraft;
-    final fields=operations['auction']!.fields.where((f)=>widget.screen=='A02'?f.kind!=InputKind.lines&&f.kind!=InputKind.photos:
-      widget.screen=='A03'?f.kind==InputKind.lines:f.kind==InputKind.photos).toList();
+    final compact=CompactOperationScope.active(context);
+    final current=compact?['A02','A03','A04'][step]:widget.screen;
+    final fields=operations['auction']!.fields.where((f)=>current=='A02'?f.kind!=InputKind.lines&&f.kind!=InputKind.photos:
+      current=='A03'?f.kind==InputKind.lines:f.kind==InputKind.photos).toList();
     return Form(key:form,child:PageBody(children:[
-      Padding(padding:const EdgeInsets.only(bottom:20),child:LinearProgressIndicator(value:widget.screen == 'A02' ? 0.33 : widget.screen == 'A03' ? 0.66 : 1.0)),
+      if(compact)Row(children:[for(var i=0;i<3;i++)Expanded(child:Padding(padding:const EdgeInsets.all(3),child:Column(children:[CircleAvatar(radius:14,backgroundColor:i<=step?Theme.of(context).colorScheme.primary:Theme.of(context).colorScheme.surfaceContainerHighest,child:Text('${i+1}',style:TextStyle(color:i<=step?Theme.of(context).colorScheme.onPrimary:Theme.of(context).colorScheme.onSurface))),Text([context.tr('البيانات','Details'),context.tr('المعروض','Lots'),context.tr('الصور','Photos')][i],textAlign:TextAlign.center)])))]) else Padding(padding:const EdgeInsets.only(bottom:20),child:LinearProgressIndicator(value:current == 'A02' ? 0.33 : current == 'A03' ? 0.66 : 1.0)),
       for(final f in fields)Padding(padding:const EdgeInsets.only(bottom:14),child:InputControl(spec:f,value:draft[f.key],parentValues:draft,onChanged:(v)=>setState(()=>draft[f.key]=v))),
-      if(widget.screen=='A02')Notice(context.tr('اختر بداية مستقبلية ونهاية خلال 30 يومًا من البداية.','Choose a future start and an end within 30 days of that start.')),
+      if(current=='A02')Notice(context.tr('اختر بداية مستقبلية ونهاية خلال 30 يومًا من البداية.','Choose a future start and an end within 30 days of that start.')),
       if(scheduleError!=null)Notice(scheduleError!,error:true),
-      if(widget.screen!='A04')FilledButton(onPressed:(){
+      if(compact&&step>0)TextButton(onPressed:()=>setState(()=>step--),child:Text(context.tr('السابق','Back'))),
+      if(current!='A04')FilledButton(onPressed:(){
         if(!form.currentState!.validate())return;
         form.currentState!.save();
-        if(widget.screen=='A02'){
+        if(current=='A02'){
           final problem=auctionScheduleMessage(context,draft);
           setState(()=>scheduleError=problem);
           if(problem!=null)return;
         }
-        context.open(widget.screen=='A02'?'A03':'A04');
+        if(compact)setState(()=>step++);else context.open(current=='A02'?'A03':'A04');
       },child:Text(context.tr('متابعة','Continue')))
       else BusyButton(label:context.tr('مراجعة وحفظ مسودة المزاد','Review and save auction'),run:()async{
         if(!form.currentState!.validate())return;form.currentState!.save();

@@ -6,3 +6,6 @@ Remaining: independent design verification for 01–27, password-recovery server
 CI builds lib/main_connected.dart and runs connected_blueprint_test.dart; local Flutter/device verification not performed by this edit.
 
 Follow-up: inventory workspace groups balances, item-level batches and movements; the grant picker displays actual granted capabilities read-only and commits the selection only after confirmation. Added a connected navigation test for grouped invoice/quotation tabs. These tests are pending CI execution.
+
+## Phase 2 — compact operational architecture
+Default main delegates to connected entrypoint; photo-free onboarding, short operation sheets, same-screen auction steps, grouped prescriptions and field tabs, direct prescription-order list, transfer receipt/exception, held batch records and independent review queue, read-only checkout policy. Previous build 48666905848 compiled the APK but one widget test failed because the branch missing-grant notice was below the carousel; guard moved above and branch carousel skipped when no grant. Full 110-state visual parity and production transactions remain unverified. Administrative supply dispatch, pickup exception review and additional policy editor are not implemented by this phase. No server changes.

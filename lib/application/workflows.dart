@@ -67,6 +67,8 @@ const operations=<String,Operation>{
     InputSpec('capturedAt',kind:InputKind.date),notesField],doctor:true),
   'hold':Operation('hold','حجز الدفعة','Quarantine batch','/api/agent/operations/batch-holds',[
     InputSpec('batchId',kind:InputKind.reference,source:'batches'),reason],scope:true,cap:1),
+  'transferException':Operation('transferException','تسجيل استثناء التحويل','Record transfer exception','/api/agent/supply/transfers/{id}/exceptions',[
+    InputSpec('batchId',kind:InputKind.reference,source:'transferLines'),InputSpec('quantity',kind:InputKind.number),InputSpec('reason',kind:InputKind.choice,options:['damaged','lost','return']),notesField],scope:true,version:true,cap:8),
   'supply':Operation('supply','إرسال طلب التغذية','Request stock','/api/agent/supply/requests',[
     InputSpec('sourceWarehouseId',kind:InputKind.reference,source:'warehouses'),
     InputSpec('lines',kind:InputKind.lines,mode:'supply'),reason],scope:true,cap:8),

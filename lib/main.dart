@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'application/agent_app.dart';
-import 'data/remote_repository.dart';
+import 'main_connected.dart' as connected;
 import 'presentation/design/brand_theme.dart';
 import 'presentation/features/general.dart';
 import 'presentation/shared/scope.dart';
 import 'presentation/shared/widgets.dart';
 import 'presentation/shell.dart';
 
-void main(){WidgetsFlutterBinding.ensureInitialized();final app=AgentApp(RemoteRepository());runApp(MazraaAgent(app:app));app.initialize();}
+// The production/default entrypoint uses the connected compact design.
+void main()=>connected.main();
 class MazraaAgent extends StatelessWidget{
   const MazraaAgent({super.key,required this.app});final AgentApp app;
   @override Widget build(BuildContext context)=>AppScope(app:app,child:AnimatedBuilder(animation:app,builder:(context,_)=>MaterialApp(

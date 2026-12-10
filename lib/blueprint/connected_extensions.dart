@@ -4,12 +4,16 @@ import '../presentation/navigation.dart';
 import '../presentation/shared/scope.dart';
 import '../presentation/shared/widgets.dart';
 import '../presentation/shared/paged_records.dart';
+import 'connected_reviews.dart';
 
-const connectedExtraRoutes={'B20-live','B17-live','B28-live'};
+const connectedExtraRoutes={'B20-live','B17-live','B28-live','B-holds-live','B-reviews-live','B-policy-live'};
 bool canOpenExtra(BuildContext c,String route)=>switch(route){
  'B20-live'=>c.app.allows(Cap.sell)||c.app.allows(Cap.cash),
  'B17-live'=>c.app.allows(Cap.inventory),
  'B28-live'=>c.app.allows(Cap.cash),
+ 'B-holds-live'=>c.app.allows(Cap.inventory),
+ 'B-reviews-live'=>c.app.grant!=null&&reviewKinds(c).isNotEmpty,
+ 'B-policy-live'=>c.app.allows(Cap.sell),
  _=>false,
 };
 class ConnectedExtraPage extends StatelessWidget{
@@ -18,11 +22,17 @@ class ConnectedExtraPage extends StatelessWidget{
   final title=switch(route){
    'B20-live'=>context.tr('دليل العملاء','Customer directory'),
    'B17-live'=>context.tr('طلبات المرتجعات','Return requests'),
+   'B-holds-live'=>context.tr('الدفعات المعزولة','Held batches'),
+   'B-reviews-live'=>context.tr('المراجعات','Reviews'),
+   'B-policy-live'=>context.tr('السياسة التجارية','Commercial policy'),
    _=>context.tr('مطالبات رد الأموال','Refund claims'),
   };
   return Scaffold(appBar:AppBar(title:Text(title)),body:!canOpenExtra(context,route)?Empty(icon:Icons.lock_outline,text:context.tr('لا توجد صلاحية في النطاق الحالي','No permission in current scope')):switch(route){
    'B20-live'=>const CustomerDirectory(),
    'B17-live'=>const ReturnRequests(),
+   'B-holds-live'=>const HeldBatches(),
+   'B-reviews-live'=>const ConnectedReviews(),
+   'B-policy-live'=>const CommercialPolicySummary(),
    _=>const RefundClaims(),
   });
  }

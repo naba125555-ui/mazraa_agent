@@ -28,6 +28,12 @@ String? auctionScheduleMessage(BuildContext context, Json values) =>
       null => null,
     };
 
+class CompactOperationScope extends InheritedWidget {
+ const CompactOperationScope({super.key,required super.child});
+ static bool active(BuildContext c)=>c.dependOnInheritedWidgetOfExactType<CompactOperationScope>()!=null;
+ @override bool updateShouldNotify(CompactOperationScope oldWidget)=>false;
+}
+
 Future<Json?> openOperation(
   BuildContext context, String key, {int? id, Json seed = const {}, Json initial = const {}}
 ) async {
@@ -39,24 +45,29 @@ Future<Json?> openOperation(
     ));
     return null;
   }
+  if(CompactOperationScope.active(context)&&operation.fields.every((f)=>f.kind!=InputKind.lines&&f.kind!=InputKind.photos)&&operation.fields.length<=5){
+    return showModalBottomSheet<Json>(context:context,isScrollControlled:true,useSafeArea:true,isDismissible:false,enableDrag:false,builder:(_)=>FractionallySizedBox(heightFactor:.86,child:OperationPage(operation:operation,id:id,seed:seed,initial:initial,compactSheet:true)));
+  }
   return Navigator.of(context).push<Json>(MaterialPageRoute(
     builder: (_) => OperationPage(operation: operation, id: id, seed: seed, initial: initial),
   ));
 }
 
 class OperationPage extends StatefulWidget{
-  const OperationPage({super.key,required this.operation,this.id,this.seed=const {},this.initial=const {},this.embedded=false});
-  final Operation operation;final int? id;final Json seed,initial;final bool embedded;
+  const OperationPage({super.key,required this.operation,this.id,this.seed=const {},this.initial=const {},this.embedded=false,this.compactSheet=false});
+  final Operation operation;final int? id;final Json seed,initial;final bool embedded,compactSheet;
   @override State<OperationPage> createState()=>_OperationPageState();
 }
 class _OperationPageState extends State<OperationPage>{
   final form=GlobalKey<FormState>();late Json values;bool busy=false,review=false;Object? error;Json? quoted;
   int? responseVersion;
   String? auctionRequestId;
+  int? openedScope;
+  @override void didChangeDependencies(){super.didChangeDependencies();openedScope??=context.app.scopeRevision;}
   @override void initState(){super.initState();values={for(final f in widget.operation.fields)f.key:f.initial,...widget.initial};}
   Future<void> submit()async{
     final app = context.app, op = widget.operation;
-    if (busy || !_canRun(app, op) || (op.key == 'handover' && widget.seed['canComplete'] != true)) return;
+    if (busy || openedScope!=app.scopeRevision || !_canRun(app, op) || (op.key == 'handover' && widget.seed['canComplete'] != true)) return;
     if(!review){if(!form.currentState!.validate())return;form.currentState!.save();}
     if (op.key == 'auction' && auctionRequestId == null) {
       final problem = auctionScheduleMessage(context, values);
@@ -91,7 +102,7 @@ class _OperationPageState extends State<OperationPage>{
     try{
       final body=prepareBody(op,values,widget.seed,app.grantId,app.repo.session?.userId);
       if (responseVersion != null) body['version'] = responseVersion;
-      if (op.key == 'auction') auctionRequestId ??= uuid();
+      auctionRequestId ??= uuid();
       final result=obj(await app.execute(op.path.replaceAll('{id}','${widget.id}'),body,method:op.method,
         title:app.tr(op.ar,op.en),requestId:auctionRequestId));
       if(!mounted)return;
@@ -115,7 +126,7 @@ class _OperationPageState extends State<OperationPage>{
     }finally{if(mounted)setState(()=>busy=false);}
   }
   @override Widget build(BuildContext context){final op=widget.operation,app=context.app;
-    final allowed = _canRun(app, op) && (op.key != 'handover' || widget.seed['canComplete'] == true);
+    final allowed = openedScope==app.scopeRevision && _canRun(app, op) && (op.key != 'handover' || widget.seed['canComplete'] == true);
     if (!allowed) {
       final denial = PageBody(children: [
         Notice(context.tr('لا تملك صلاحية هذه العملية في نطاق العمل الحالي.','This operation is unavailable in this work context.'),error: true),
@@ -158,7 +169,8 @@ class _OperationPageState extends State<OperationPage>{
         toast(context,context.tr('حُفظت مسودة لمدة 24 ساعة','Draft saved for 24 hours'));Navigator.pop(context);
       },icon:const Icon(Icons.save_outlined),label:Text(context.tr('حفظ مسودة محلية','Save a local draft'))),
     ]));
-    return widget.embedded?content:Scaffold(appBar:AppBar(title:Text(app.tr(op.ar,op.en))),body:BotanicalBackground(child:content));
+    if(widget.embedded)return content;
+    return Scaffold(appBar:AppBar(title:Text(app.tr(op.ar,op.en)),leading:widget.compactSheet?IconButton(onPressed:busy?null:()=>Navigator.pop(context),icon:const Icon(Icons.close)):null),body:CompactOperationScope.active(context)?content:BotanicalBackground(child:content));
   }
 }
 
