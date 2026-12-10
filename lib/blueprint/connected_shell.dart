@@ -9,6 +9,7 @@ import '../presentation/shell.dart';
 import '../presentation/features/home_insights_carousel.dart';
 import 'brand_art.dart';
 import 'connected_extensions.dart';
+import 'connected_workspaces.dart';
 
 /// The five blueprint roots use real session, grant and operation controllers.
 /// Legacy screen IDs are intentionally retained internally so real IDs, seeds,
@@ -46,7 +47,8 @@ class _ConnectedShellState extends State<ConnectedShell> with WidgetsBindingObse
  void open(String route,{int? id,Json? seed}){
   final app=context.app;
   final extra=connectedExtraRoutes.contains(route);
-  if(extra?!canOpenExtra(context,route):(!implementedScreens.contains(route)||!app.canOpen(screen(route)))){
+  final grouped=connectedWorkspaces.containsKey(route);
+  if(grouped?!canOpenWorkspace(context,route):extra?!canOpenExtra(context,route):(!implementedScreens.contains(route)||!app.canOpen(screen(route)))){
    toast(context,context.tr('الخدمة غير متاحة ضمن صلاحياتك الحالية.','Service unavailable under current permissions.'));return;
   }
   if(route=='H05'){select(0);keys[0].currentState?.popUntil((r)=>r.isFirst);return;}
@@ -59,9 +61,9 @@ class _ConnectedShellState extends State<ConnectedShell> with WidgetsBindingObse
   if(observer.stack.any((r)=>r.settings.name==signature)){
    nav.popUntil((r)=>r.settings.name==signature);return;
   }
-  nav.push(MaterialPageRoute<void>(settings:RouteSettings(name:signature),builder:(_)=>extra?ConnectedExtraPage(route):ScreenPage(route,id:id,seed:seed??{})));
+  nav.push(MaterialPageRoute<void>(settings:RouteSettings(name:signature),builder:(_)=>grouped?ConnectedWorkspace(route):extra?ConnectedExtraPage(route):ScreenPage(route,id:id,seed:seed??{},compact:true)));
  }
- Widget root(int i)=>i==4?const ScreenPage('H08'):ConnectedHub(section:i);
+ Widget root(int i)=>i==4?const ScreenPage('H08',compact:true):ConnectedHub(section:i);
  @override Widget build(BuildContext context){
   final app=context.app;
   if(app.bootstrap.isEmpty)return Scaffold(body:BotanicalCanvas(child:SafeArea(child:Center(child:Padding(padding:const EdgeInsets.all(22),child:Column(mainAxisSize:MainAxisSize.min,children:[
@@ -86,7 +88,7 @@ class _ConnectedShellState extends State<ConnectedShell> with WidgetsBindingObse
     NavigationDestination(icon:const Icon(Icons.home_outlined),selectedIcon:const Icon(Icons.home_rounded),label:context.tr('الرئيسية','Home')),
     NavigationDestination(icon:const Icon(Icons.storefront_outlined),label:context.tr('الفرع','Branch')),
     NavigationDestination(icon:const Icon(Icons.gavel_outlined),label:context.tr('المزادات','Auctions')),
-    NavigationDestination(icon:const Icon(Icons.medical_services_outlined),label:context.tr('العيادة','Clinic')),
+    NavigationDestination(icon:const Icon(Icons.medical_services_outlined),label:context.tr('الطبي','Medical')),
     NavigationDestination(icon:const Icon(Icons.person_outline),label:context.tr('حسابي','Account')),
    ]),
   )));
@@ -110,36 +112,25 @@ class ConnectedHub extends StatelessWidget{
  final int section;
  static const branchSales=[
   _HubLink('T02','نقطة البيع','Point of sale',Icons.point_of_sale_outlined,mask:Cap.sell|Cap.cash),
-  _HubLink('T06','فواتير البيع','Sales invoices',Icons.receipt_long_outlined),
-  _HubLink('T09','عروض الأسعار','Quotations',Icons.request_quote_outlined),
-  _HubLink('B17-live','المرتجعات','Returns',Icons.assignment_return_outlined),
+  _HubLink('W-invoices','الفواتير وعروض الأسعار','Invoices & quotes',Icons.receipt_long_outlined),
+  _HubLink('W-returns','المرتجعات والاستردادات','Returns & refunds',Icons.assignment_return_outlined),
   _HubLink('B20-live','دليل العملاء','Customers',Icons.people_outline),
  ];
  static const branchStock=[
   _HubLink('I01','المخزون','Inventory',Icons.inventory_2_outlined),
   _HubLink('I05','تنبيهات المخزون','Stock alerts',Icons.warning_amber),
-  _HubLink('I06','التحويلات','Transfers',Icons.swap_horiz),
-  _HubLink('I07','طلب تغذية','Stock request',Icons.local_shipping_outlined),
-  _HubLink('I09','الجرد','Stock count',Icons.fact_check_outlined),
-  _HubLink('I10','فروق الجرد','Stock discrepancies',Icons.difference_outlined),
-  _HubLink('T12','طلب شراء','Purchase request',Icons.add_shopping_cart_outlined),
-  _HubLink('T13','استلام المشتريات','Purchase receipts',Icons.inventory_outlined),
-  _HubLink('T11','فواتير المشتريات','Purchase invoices',Icons.receipt_outlined),
+  _HubLink('W-transfers','التغذية والتحويلات','Stock requests & transfers',Icons.swap_horiz),
+  _HubLink('W-count','الجرد والفروقات','Stock count & differences',Icons.fact_check_outlined),
+  _HubLink('W-purchase','المشتريات والموردون','Purchases & suppliers',Icons.add_shopping_cart_outlined),
   _HubLink('T14','مرتجع شراء','Purchase returns',Icons.assignment_return_outlined),
-  _HubLink('T10','الموردون','Suppliers',Icons.groups_outlined),
  ];
  static const branchFinance=[
-  _HubLink('N01','الصناديق','Cashboxes',Icons.account_balance_wallet_outlined),
-  _HubLink('N03','الوردية','Cash shift',Icons.schedule),
-  _HubLink('N02','حركات الصندوق','Cash movements',Icons.swap_horiz),
-  _HubLink('N05','كشف الحساب','Statements',Icons.article_outlined),
-  _HubLink('N06','القيود','Journal',Icons.receipt_long_outlined),
-  _HubLink('N07','التسويات','Settlements',Icons.account_balance_outlined),
+  _HubLink('W-cash','الصناديق والورديات','Cashboxes & shifts',Icons.account_balance_wallet_outlined),
+  _HubLink('W-accounts','الحسابات والتسويات','Accounts & settlements',Icons.account_balance_outlined),
   _HubLink('B28-live','مطالبات الرد','Refund claims',Icons.payments_outlined),
  ];
  static const branchServices=[
-  _HubLink('P01','نقاط الاستلام','Pickup points',Icons.location_on_outlined),
-  _HubLink('P02','طلبات الاستلام','Pickup orders',Icons.local_shipping_outlined),
+  _HubLink('W-pickup','نقاط الاستلام والطلبات','Pickup points & orders',Icons.location_on_outlined),
   _HubLink('G01','المقترحات','Proposals',Icons.lightbulb_outline),
   _HubLink('N08','تقارير الفرع','Branch reports',Icons.bar_chart_rounded),
  ];
@@ -159,7 +150,7 @@ class ConnectedHub extends StatelessWidget{
   _HubLink('F05','الزيارات','Visits',Icons.location_on_outlined),
   _HubLink('F09','الحملات','Campaigns',Icons.vaccines_outlined),
  ];
- bool allowed(BuildContext c,_HubLink l)=>connectedExtraRoutes.contains(l.id)?canOpenExtra(c,l.id):c.app.canOpen(screen(l.id))&&(l.mask==0||c.app.allows(l.mask));
+ bool allowed(BuildContext c,_HubLink l)=>connectedWorkspaces.containsKey(l.id)?canOpenWorkspace(c,l.id):connectedExtraRoutes.contains(l.id)?canOpenExtra(c,l.id):c.app.canOpen(screen(l.id))&&(l.mask==0||c.app.allows(l.mask));
  Widget group(BuildContext c,String title,List<_HubLink> links){
   final items=links.where((l)=>allowed(c,l)).toList();
   if(items.isEmpty)return const SizedBox.shrink();
@@ -187,16 +178,18 @@ class ConnectedHub extends StatelessWidget{
  @override Widget build(BuildContext context){
   final c=context,app=c.app;
   final title=[c.tr('الرئيسية','Home'),c.tr('إدارة الفرع','Branch management'),c.tr('المزادات','Auctions'),c.tr('العيادة والميدان','Clinic & field')][section];
-  final color=[const Color(0xff155a37),const Color(0xff155a37),const Color(0xffc76532),const Color(0xff287c88)][section];
+  final color=[const Color(0xff1f6e43),const Color(0xff1f6e43),const Color(0xffc9772b),const Color(0xff2a6f97)][section];
   final art=[BlueprintArt.home,BlueprintArt.commerce,BlueprintArt.auction,BlueprintArt.clinical][section];
-  return Scaffold(appBar:AppBar(title:Text(title,style:const TextStyle(fontWeight:FontWeight.w800)),actions:[IconButton(onPressed:()=>c.open('H07'),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:()=>c.open('H04'),icon:const Icon(Icons.verified_user_outlined))]),
+  return Scaffold(appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Image.asset(BlueprintArt.logo,width:30,height:30),const SizedBox(width:8),Flexible(child:Text(c.tr('مزرعتي','Mazraa'),style:const TextStyle(fontWeight:FontWeight.w800)))]),actions:[IconButton(onPressed:()=>c.open('H07'),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:()=>c.open('H04'),icon:const Icon(Icons.verified_user_outlined))]),
    body:SafeArea(top:false,child:RefreshIndicator(onRefresh:()async{try{await app.refreshAccess();}catch(e){if(c.mounted)toast(c,failureText(c,e));}},child:ListView(padding:const EdgeInsets.all(16),physics:const AlwaysScrollableScrollPhysics(),children:[
     WorkspaceHero(asset:art,title:title,subtitle:section==0?str(app.user['name']):c.tr('الخدمات حسب التفويض الفعلي','Services within authorized access'),accent:color,eyebrow:c.tr('مزرعتي','MAZRAA')),
     const SizedBox(height:12),
     if(app.accessError!=null)Notice(failureText(c,app.accessError!),error:true),
     if(section!=3)scopeCard(c),
-    if(section==0)...[
+    if(section==0||section==1)...[
      const SizedBox(height:12),const HomeInsightsCarousel(),
+    ],
+    if(section==0)...[
      group(c,c.tr('الإجراءات السريعة','Quick actions'),[branchSales.first,auction.last,clinic.first,field.first]),
      group(c,c.tr('إدارة الأعمال','Business tools'),[branchStock.first,branchFinance.first,branchServices.first,branchServices.last]),
     ],

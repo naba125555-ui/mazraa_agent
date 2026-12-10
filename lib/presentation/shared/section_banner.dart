@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import '../design/login_scenery.dart';
 
 enum SectionArt { workspace, clinical, commerce, field }
 
-/// A reusable live-wave hero: colors, curved emerald/gold ribbons and image
-/// masking are identical to sign-in. Only the replaceable image changes.
+/// Compact operational section heading; no promotional photo.
 class SectionBanner extends StatelessWidget {
   const SectionBanner({
     super.key,
@@ -30,76 +28,18 @@ class SectionBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final rtl = Directionality.of(context) == TextDirection.rtl;
-    final dark = theme.brightness == Brightness.dark;
-    return ClipRRect(
-      borderRadius: edgeToEdge ? BorderRadius.zero : BorderRadius.circular(22),
-      child: LayoutBuilder(
-        builder: (context, constraints) => SizedBox(
-          height: edgeToEdge ? 245 : 212,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Positioned.fill(
-                child: LoginHeaderWave(
-                  dark: dark,
-                  photoOnLeft: rtl,
-                  imageAsset: imageAsset,
-                ),
-              ),
-              PositionedDirectional(
-                top: 19,
-                start: 18,
-                width: (constraints.maxWidth * .56)
-                    .clamp(150.0, 294.0)
-                    .toDouble(),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (icon case final glyph?) ...[
-                      Icon(glyph, size: 20, color: const Color(0xFFFFE9B6)),
-                      const SizedBox(height: 5),
-                    ],
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontSize: 18,
-                        height: 1.22,
-                        fontWeight: FontWeight.w800,
-                        shadows: const [
-                          Shadow(color: Color(0x8800261C), blurRadius: 7),
-                        ],
-                      ),
-                    ),
-                    if (subtitle case final description?) ...[
-                      const SizedBox(height: 5),
-                      Text(
-                        description,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFFF1FFF5),
-                          height: 1.3,
-                          fontSize: 11.4,
-                          fontWeight: FontWeight.w600,
-                          shadows: const [
-                            Shadow(color: Color(0x9900241B), blurRadius: 5),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final theme=Theme.of(context);
+    return Container(
+      padding:const EdgeInsets.all(14),
+      decoration:BoxDecoration(color:theme.colorScheme.primaryContainer,
+        borderRadius:BorderRadius.circular(edgeToEdge?0:16)),
+      child:Row(children:[
+        if(icon!=null)...[Icon(icon,color:theme.colorScheme.primary,size:26),const SizedBox(width:12)],
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(title,style:theme.textTheme.titleLarge),
+          if(subtitle!=null)Text(subtitle!,style:theme.textTheme.bodySmall),
+        ])),
+      ]),
     );
   }
 }

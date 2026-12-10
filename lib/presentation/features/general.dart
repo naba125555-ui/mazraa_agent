@@ -68,11 +68,17 @@ class GeneralPage extends StatelessWidget{
   }
 }
 
-class NotificationsPage extends StatelessWidget{
+class NotificationsPage extends StatefulWidget{
   const NotificationsPage({super.key});
+  @override State<NotificationsPage> createState()=>_NotificationsPageState();
+}
+class _NotificationsPageState extends State<NotificationsPage>{
+  bool unreadOnly=false;
   @override Widget build(BuildContext context){final app=context.app;return Resource(load:()=>app.read('/api/notifications',query:{'pageSize':100}),builder:(data,refresh)=>PageBody(children:[
     Align(alignment:AlignmentDirectional.centerEnd,child:TextButton(onPressed:()async{await app.repo.write('POST','/api/notifications/mark-all-read',{});refresh();},child:Text(context.tr('قراءة الكل','Mark all read')))),
-    if(rows(data).isEmpty)const Empty(),for(final n in rows(data))RecordTile({'title':n['title'],'status':n['isRead']==true?'':'Pending'},subtitle:str(n['body']),icon:Icons.notifications_none,onTap:()async{
+    Wrap(spacing:8,children:[ChoiceChip(label:Text(context.tr('الكل','All')),selected:!unreadOnly,onSelected:(_)=>setState(()=>unreadOnly=false)),ChoiceChip(label:Text(context.tr('غير مقروءة','Unread')),selected:unreadOnly,onSelected:(_)=>setState(()=>unreadOnly=true))]),
+    const SizedBox(height:8),
+    if(!rows(data).any((n)=>!unreadOnly||n['isRead']!=true))const Empty(),for(final n in rows(data).where((n)=>!unreadOnly||n['isRead']!=true))RecordTile({'title':n['title'],'status':n['isRead']==true?'':'Pending'},subtitle:str(n['body']),icon:Icons.notifications_none,onTap:()async{
       await app.repo.write('POST','/api/notifications/mark-read',[n['id']]);refresh();
       Json payload=obj(n['data']);if(n['dataJson'] is String){try{payload=obj(jsonDecode(n['dataJson']));}catch(_){}}
       final type=str(n['eventType']??payload['eventType']),id=numId(n['entityId']??payload['entityId']);

@@ -39,7 +39,7 @@ void main(){
   final nav=find.byType(NavigationBar);
   expect(nav,findsOneWidget);
   expect(t.widget<NavigationBar>(nav).destinations.length,5);
-  for(final label in ['الفرع','المزادات','العيادة','حسابي']){
+  for(final label in ['الفرع','المزادات','الطبي','حسابي']){
    final d=find.descendant(of:nav,matching:find.text(label));await t.tap(d);await settle(t);expect(t.takeException(),isNull,reason:label);
   }
   expect(repo.writes,isEmpty);

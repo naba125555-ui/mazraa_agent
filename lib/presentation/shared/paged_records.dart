@@ -14,6 +14,7 @@ class PagedRecords extends StatefulWidget {
     this.pageSize = 50,
     this.include,
     this.emptyText,
+    this.grid=false,
   }) : assert((load == null) != (loadPage == null));
 
   final Future<List<Json>> Function(int afterId)? load;
@@ -23,6 +24,7 @@ class PagedRecords extends StatefulWidget {
   final int pageSize;
   final bool Function(Json row)? include;
   final String? emptyText;
+  final bool grid;
 
   @override
   State<PagedRecords> createState() => _PagedRecordsState();
@@ -146,7 +148,17 @@ class _PagedRecordsState extends State<PagedRecords> {
         }
         return false;
       },
-      child: ListView.builder(
+      child: widget.grid ? CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers:[
+          SliverPadding(padding:const EdgeInsets.fromLTRB(12,8,12,8),sliver:SliverList.list(children:widget.header)),
+          SliverPadding(padding:const EdgeInsets.symmetric(horizontal:12),sliver:SliverGrid(
+            gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:210,mainAxisExtent:208,crossAxisSpacing:8,mainAxisSpacing:8),
+            delegate:SliverChildBuilderDelegate((c,i)=>widget.itemBuilder(records[i]),childCount:records.length),
+          )),
+          SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.only(bottom:24),child:footer(context))),
+        ],
+      ) : ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 124),
       itemCount: widget.header.length + records.length + 1,

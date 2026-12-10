@@ -463,6 +463,7 @@ class PointOfSale extends StatefulWidget {
 class _PointOfSaleState extends State<PointOfSale> {
   final searchController = TextEditingController();
   String search = '';
+  bool grid=true;
 
   @override
   void dispose() {
@@ -571,7 +572,8 @@ class _PointOfSaleState extends State<PointOfSale> {
     final count=app.basket.fold<double>(0,(total,line)=>total+decimal(line['quantity']));
     final subtotal=app.basket.fold<double>(0,(total,line)=>total+decimal(line['quantity'])*decimal(line['unitPrice']));
     return Column(children:[
-      Padding(padding:const EdgeInsets.symmetric(horizontal:18),child:TextField(
+      Padding(padding:const EdgeInsets.fromLTRB(12,8,12,8),child:Card(child:ListTile(dense:true,leading:const Icon(Icons.warehouse_outlined),title:Text(context.tr('نطاق البيع','Sales scope')),subtitle:Text('${context.tr("المخزن","Warehouse")} #${app.grant?.warehouse??"—"} · ${context.tr("الصندوق","Cashbox")} ${app.grant?.cashbox??"—"}')))),
+      Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:TextField(
         controller:searchController,textInputAction:TextInputAction.search,
         decoration:InputDecoration(prefixIcon:const Icon(Icons.search),
           hintText:context.tr('اسم الصنف أو رمزه','Item name or SKU'),
@@ -580,23 +582,30 @@ class _PointOfSaleState extends State<PointOfSale> {
         onChanged:(value){if(value.isEmpty)setState(()=>search='');},
         onSubmitted:(value)=>setState(()=>search=value.trim()),
       )),
-      const SizedBox(height:8),
+      Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:Row(children:[Expanded(child:Text(context.tr('أصناف البيع','Items for sale'),style:theme.textTheme.titleMedium)),IconButton(tooltip:context.tr('عرض شبكي','Grid view'),isSelected:grid,onPressed:()=>setState(()=>grid=true),icon:const Icon(Icons.grid_view_rounded)),IconButton(tooltip:context.tr('عرض قائمة','List view'),isSelected:!grid,onPressed:()=>setState(()=>grid=false),icon:const Icon(Icons.view_list_outlined))])),
       Expanded(child:PagedRecords(
+        grid:grid,
         key:ValueKey('pos:${app.grantId}:${app.revision}:$search'),
         emptyText:search.isEmpty
           ?context.tr('لا توجد أصناف صالحة للبيع في المخزن المحدد.','The selected warehouse has no items available for sale.')
           :context.tr('لا توجد أصناف مطابقة للبحث.','No sale items match the search.'),
         loadPage:(cursor)=>app.cursorPage('/api/agent/directory/sale-stock',
           query:app.scoped({if(search.isNotEmpty)'search':search}),afterId:cursor),
-        header:[
-          SectionBanner(art:SectionArt.commerce,icon:Icons.point_of_sale_outlined,
-            title:context.tr('أصناف البيع','Items for sale'),
-            subtitle:context.tr('المخزن رقم ${app.grant?.warehouse ?? "—"}','Warehouse ${app.grant?.warehouse ?? "—"}')),
-          const SizedBox(height:12),
-        ],
         itemBuilder:(stock) {
           final id=numId(stock['productVariantId']);
           final quantity=app.basket.where((line)=>numId(line['productVariantId'])==id).firstOrNull?['quantity'];
+          if(grid)return Card(key:ValueKey('pos-item-$id'),clipBehavior:Clip.antiAlias,child:InkWell(
+            onTap:stock['unitPrice'] is num?()=>add(stock):null,
+            child:Padding(padding:const EdgeInsets.all(8),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              Center(child:ProductThumbnail(urls:productImages(stock),size:66)),
+              const SizedBox(height:5),
+              Text(titleOf(stock),maxLines:2,overflow:TextOverflow.ellipsis,style:theme.textTheme.titleMedium),
+              Text('${str(stock['sku'])} · ${str(stock['unit'])}',maxLines:1,overflow:TextOverflow.ellipsis,style:theme.textTheme.bodySmall),
+              Text('${context.tr('متاح','Available')} ${display(context,stock['availableQuantity'])}',maxLines:1,overflow:TextOverflow.ellipsis,style:theme.textTheme.bodySmall),
+              const Spacer(),
+              Row(children:[Expanded(child:Text('${display(context,stock['unitPrice'])} ${app.currency}',maxLines:1,overflow:TextOverflow.ellipsis,style:theme.textTheme.titleMedium?.copyWith(color:theme.colorScheme.primary))),if(quantity!=null)Text('×${display(context,quantity)}'),Icon(Icons.add_circle,color:theme.colorScheme.primary)]),
+            ])),
+          ));
           return RecordTile(stock,key:ValueKey('pos-item-$id'),
             imageUrls:productImages(stock),icon:Icons.add_shopping_cart_outlined,
             subtitle:[str(stock['sku']),str(stock['unit']),

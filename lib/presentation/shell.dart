@@ -292,7 +292,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 }
 class ScreenPage extends StatelessWidget{
-  const ScreenPage(this.route,{super.key,this.id,this.seed=const {}});final String route;final int? id;final Json seed;
+  const ScreenPage(this.route,{super.key,this.id,this.seed=const {},this.compact=false});final String route;final int? id;final Json seed;final bool compact;
   @override Widget build(BuildContext context){final app=context.app,spec=screen(route);Widget body;
     if(!app.canOpen(spec)){
       body=PageBody(children:[Empty(icon:Icons.lock_outline,text:context.tr('هذه الخدمة غير متاحة لحسابك في نطاق العمل المختار.','This service is unavailable in your current work context.'),
@@ -306,6 +306,7 @@ class ScreenPage extends StatelessWidget{
     final pageTitle = route == 'H05' || route == 'H01'
         ? context.tr('مزرعتي', 'Mazraa')
         : app.tr(spec.ar, spec.en);
+    if(compact)return Scaffold(appBar:AppBar(title:Text(pageTitle)),body:SafeArea(top:false,bottom:false,child:body));
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BotanicalBackground(

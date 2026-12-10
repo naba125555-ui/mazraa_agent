@@ -50,22 +50,17 @@ class WorkspaceHero extends StatelessWidget {
   final String asset,title,subtitle,eyebrow;
   final Color accent;
   @override Widget build(BuildContext context){
-    final dark=Theme.of(context).brightness==Brightness.dark;
-    return ClipRRect(borderRadius:BorderRadius.circular(24),child:LayoutBuilder(builder:(c,s){
-      final narrow=s.maxWidth<330;
-      return Container(constraints:const BoxConstraints(minHeight:148),decoration:BoxDecoration(gradient:LinearGradient(begin:AlignmentDirectional.topStart,end:AlignmentDirectional.bottomEnd,colors:dark?const [Color(0xff174b31),Color(0xff063f34)]:[const Color(0xff155a37),Color.lerp(const Color(0xff155a37),accent,.28)!])),child:Stack(children:[
-        PositionedDirectional(top:-12,end:-14,child:Opacity(opacity:.13,child:Image.asset(BlueprintArt.sprig,width:108,excludeFromSemantics:true))),
-        Padding(padding:const EdgeInsetsDirectional.fromSTEB(16,18,10,18),child:Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
-          Expanded(flex:6,child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
-            Text(eyebrow,style:const TextStyle(color:Color(0xffc5f1d6),fontSize:11,fontWeight:FontWeight.w600)),
-            const SizedBox(height:6),
-            Text(title,style:TextStyle(color:Colors.white,fontSize:narrow?18:22,height:1.4,fontWeight:FontWeight.w800)),
-            const SizedBox(height:6),
-            Text(subtitle,style:const TextStyle(color:Color(0xffe6f9f0),fontSize:12,height:1.6)),
-          ])),
-          Expanded(flex:5,child:Image.asset(asset,height:narrow?105:135,fit:BoxFit.contain,excludeFromSemantics:true,filterQuality:FilterQuality.medium)),
+    final theme=Theme.of(context);
+    return Container(padding:const EdgeInsets.all(16),
+      decoration:BoxDecoration(color:theme.brightness==Brightness.dark?const Color(0xff174b31):const Color(0xff1f6e43),borderRadius:BorderRadius.circular(16)),
+      child:Row(children:[
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(title,style:theme.textTheme.titleLarge?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)),
+          if(subtitle.isNotEmpty)Text(subtitle,style:theme.textTheme.bodySmall?.copyWith(color:Colors.white)),
         ])),
-      ]));
-    }));
+        const SizedBox(width:12),
+        Icon(asset==BlueprintArt.auction?Icons.gavel_outlined:asset==BlueprintArt.clinical?Icons.medical_services_outlined:asset==BlueprintArt.commerce?Icons.storefront_outlined:Icons.dashboard_outlined,color:Colors.white,size:30),
+      ]),
+    );
   }
 }

@@ -5,7 +5,6 @@ import 'application/agent_app.dart';
 import 'data/remote_repository.dart';
 import 'domain/models.dart';
 import 'main_blueprint.dart' show Intro,BrandMark;
-import 'blueprint/brand_art.dart';
 import 'blueprint/connected_shell.dart';
 import 'presentation/design/brand_theme.dart';
 import 'presentation/shared/scope.dart';
@@ -67,9 +66,9 @@ class _ConnectedSignInState extends State<ConnectedSignIn>{
  @override Widget build(BuildContext context){
   final app=context.app;
   final theme=Theme.of(context);
-  return Scaffold(body:BotanicalCanvas(child:SafeArea(child:ListView(padding:const EdgeInsets.all(24),children:[
-   Row(children:[const BrandMark(),const SizedBox(width:12),Expanded(child:Text(context.tr('مزرعتي','Mazraa'),style:theme.textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800))),TextButton(onPressed:()=>app.preferences(language:app.ar?'en':'ar'),child:Text(app.ar?'EN':'العربية')),IconButton(onPressed:()=>app.preferences(theme:theme.brightness==Brightness.dark?'light':'dark'),icon:Icon(theme.brightness==Brightness.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined))]),
-   const SizedBox(height:20),const BrandArtwork(asset:BlueprintArt.login,accent:Color(0xff155a37),height:182),
+  return Scaffold(body:SafeArea(child:ListView(padding:const EdgeInsets.all(24),children:[
+   Row(children:[const BrandMark(),const SizedBox(width:12),Expanded(child:Text(context.tr('مزرعتي','Mazraa'),style:theme.textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800))),IconButton(tooltip:context.tr('اللغة والمظهر','Language & appearance'),onPressed:()=>showConnectedPreferences(context),icon:const Icon(Icons.tune_rounded))]),
+   const SizedBox(height:26),const Center(child:BrandMark(size:88)),
    const SizedBox(height:22),Text(context.tr('تسجيل الدخول','Sign in'),style:theme.textTheme.headlineMedium?.copyWith(fontWeight:FontWeight.w800)),
    Text(context.tr('مساحة عمل الطبيب والوكيل','Doctor & agent workspace')),
    const SizedBox(height:18),
@@ -83,6 +82,26 @@ class _ConnectedSignInState extends State<ConnectedSignIn>{
     TextButton(onPressed:()=>showDialog<void>(context:context,builder:(c)=>AlertDialog(title:Text(context.tr('استعادة الوصول','Recover access')),content:Text(context.tr('تواصل مع إدارة المؤسسة لاستعادة حسابك.','Contact your organization to recover access.')),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(context.tr('إغلاق','Close')))])),child:Text(context.tr('نسيت كلمة المرور؟','Forgot password?'))),
    ]))))),
    const SizedBox(height:12),Text(context.tr('الاتصال الآمن بحساب المؤسسة؛ لا دخول دون تحقق السيرفر.','Secure organization account; server authentication is required.'),textAlign:TextAlign.center,style:theme.textTheme.bodySmall),
-  ]))));
+  ])));
  }
+}
+
+// Preferences are local; no account or permission changes are submitted.
+Future<void> showConnectedPreferences(BuildContext context) async {
+ final app=context.app;
+ final result=await showModalBottomSheet<(String,String)>(context:context,useSafeArea:true,isScrollControlled:true,builder:(c){
+  var language=app.language,appearance=app.theme;
+  return StatefulBuilder(builder:(c,setLocal)=>SafeArea(child:Padding(padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   Text(context.tr('اللغة والمظهر','Language & appearance'),style:Theme.of(c).textTheme.titleLarge),
+   const SizedBox(height:12),
+   for(final item in const [('ar','العربية'),('en','English')])RadioListTile<String>(value:item.$1,groupValue:language,onChanged:(v)=>setLocal(()=>language=v!),title:Text(item.$2)),
+   const Divider(),
+   Text(context.tr('المظهر','Appearance'),style:Theme.of(c).textTheme.titleMedium),
+   const SizedBox(height:8),
+   Wrap(spacing:8,children:[for(final item in [('light',context.tr('فاتح','Light'),Icons.light_mode_outlined),('dark',context.tr('داكن','Dark'),Icons.dark_mode_outlined),('system',context.tr('النظام','System'),Icons.settings_suggest_outlined)])ChoiceChip(avatar:Icon(item.$3,size:18),label:Text(item.$2),selected:appearance==item.$1,onSelected:(_)=>setLocal(()=>appearance=item.$1))]),
+   const SizedBox(height:18),
+   FilledButton(onPressed:()=>Navigator.pop(c,(language,appearance)),child:Text(context.tr('تطبيق','Apply'))),
+  ]))));
+ });
+ if(result!=null&&context.mounted)await app.preferences(language:result.$1,theme:result.$2);
 }
