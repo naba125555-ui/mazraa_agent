@@ -46,13 +46,19 @@ class BusinessPage extends StatelessWidget{
     ]));
     if(screen=='G02')return OperationPage(embedded:true,operation:operations['proposal']!);
     if(screen=='I09')return OperationPage(embedded:true,operation:operations['stockCount']!);
-    if(screen=='I07')return PageBody(children:[
-      Notice(context.tr('اطلب تغذية من مخزن مصدر، أو أرسل دفعات من مخزنك إلى مخزن آخر ضمن الفرع.','Request stock from a source warehouse, or dispatch your batches to another authorized warehouse.')),
-      const SizedBox(height:16),BusyButton(label:context.tr('طلب تغذية مخزون','Request replenishment'),run:()async{await openOperation(context,'supply');}),
-      const SizedBox(height:12),BusyButton(label:context.tr('تحويل من مخزني','Dispatch from my warehouse'),run:()async{await openOperation(context,'transfer');}),
+    if(screen=='I07')return PagedRecords(key:ValueKey('supply:${app.scopeRevision}:${app.revision}'),load:(after)=>app.page('/api/agent/supply/requests',afterId:after,query:app.scoped()),header:[
+      Row(children:[
+        Expanded(child:FilledButton.icon(onPressed:()=>openOperation(context,'supply'),icon:const Icon(Icons.add),label:Text(context.tr('طلب تغذية','Stock request')))),
+        const SizedBox(width:8),
+        Expanded(child:OutlinedButton.icon(onPressed:()=>openOperation(context,'transfer'),icon:const Icon(Icons.swap_horiz),label:Text(context.tr('تحويل مباشر','Direct transfer')))),
+      ]),
       Heading(context.tr('طلبات التغذية','Stock requests')),
-      _EmbeddedRecords(load:()=>app.all('/api/agent/supply/requests',query:app.scoped())),
-    ]);
+    ],itemBuilder:(row)=>RecordTile({...row,'title':'${context.tr('طلب تغذية','Stock request')} #${row['id']}'},icon:Icons.local_shipping_outlined,subtitle:str(payload(row)['reason']),onTap:()=>showModalBottomSheet<void>(context:context,isScrollControlled:true,useSafeArea:true,builder:(m)=>FractionallySizedBox(heightFactor:.8,child:Scaffold(appBar:AppBar(title:Text(context.tr('تفاصيل طلب التغذية','Request details'))),body:PageBody(children:[
+      StatusTag(str(row['status'])),Facts(row,fields:['warehouseId','otherWarehouseId','createdAt']),Facts(payload(row),fields:['reason','reviewNotes','transferId']),
+      Heading(context.tr('الأصناف المطلوبة','Requested items')),
+      for(final line in maps(payload(row)['lines']))Facts(line,fields:['productVariantId','quantity']),
+      if(numId(payload(row)['transferId'])>0)FilledButton(onPressed:(){Navigator.pop(m);context.open('I08',id:numId(payload(row)['transferId']));},child:Text(context.tr('عرض التحويل والاستلام','View transfer & receipt'))),
+    ]))))));
     if(screen=='T12')return OperationPage(embedded:true,operation:operations['procurement']!);
     if ((screen=='T08'||screen=='T14') && id!=null) {
       return Resource(identity: '$screen:$id:${app.revision}', load: () => app.record('document', id!,fresh:true), builder: (data, refresh) {

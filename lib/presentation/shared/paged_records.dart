@@ -112,6 +112,7 @@ class _PagedRecordsState extends State<PagedRecords> {
   }
 
   Widget footer(BuildContext context) {
+    if (loading && records.isEmpty) return const RecordSkeleton();
     if (loading) {
       return const Padding(
         padding: EdgeInsets.all(20),

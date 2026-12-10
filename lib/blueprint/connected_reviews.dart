@@ -41,6 +41,12 @@ class _ConnectedReviewsState extends State<ConnectedReviews>{
   final app=c.app,scope=app.scopeRevision;
   final own=numId(row['ownerId'])==app.repo.session?.userId;
   final status=str(row['status']),details=payload(row);
+  if(kind.$1=='TransferRequest'&&status=='Approved'&&app.allows(Cap.transfer)){
+   if(numId(row['otherWarehouseId'])!=app.grant?.warehouse)return;
+   final yes=await showModalBottomSheet<bool>(context:c,useSafeArea:true,isScrollControlled:true,builder:(m)=>FractionallySizedBox(heightFactor:.72,child:Scaffold(appBar:AppBar(title:Text(c.tr('طلب التغذية المعتمد','Approved stock request'))),body:PageBody(children:[RecordDetails(details),FilledButton(onPressed:()=>Navigator.pop(m,true),child:Text(c.tr('تحديد الدفعات والصرف','Select batches & dispatch')))]))));
+   if(yes==true&&c.mounted&&scope==app.scopeRevision&&_has(c,kind.$4))await openOperation(c,'dispatchSupply',id:numId(row['id']),seed:row);
+   return;
+  }
   final id=kind.$1=='AuctionReview'?numId(details['auctionId']??row['relatedId']):numId(row['id']);
   final endpoint=switch(kind.$1){
    'StockCount'=>'/api/agent/commerce/stock-counts/$id/review',
@@ -56,7 +62,10 @@ class _ConnectedReviewsState extends State<ConnectedReviews>{
   if(decision==null||!c.mounted||scope!=app.scopeRevision||!_has(c,kind.$4))return;
   // The irreversible action is confirmed explicitly; no optimistic status.
   if(!await confirm(c,c.tr('تأكيد إرسال قرار المراجعة؟','Submit this review decision?'))||!c.mounted||scope!=app.scopeRevision)return;
-  try{await app.execute(endpoint,{'version':row['version'],...decision},title:c.tr('مراجعة إدارية','Administrative review'));if(c.mounted)toast(c,c.tr('تم تسجيل القرار','Decision recorded'));}
+  try{
+   final pending=await app.pending();if(!c.mounted||scope!=app.scopeRevision)return;
+   if(pending.any((x)=>x['path']==endpoint)){toast(c,c.tr('توجد عملية غير مؤكدة لهذا السجل. راجع المزامنة أولًا.','An unconfirmed operation exists for this record. Check sync first.'));return;}
+   await app.execute(endpoint,{'version':row['version'],...decision},title:c.tr('مراجعة إدارية','Administrative review'));if(c.mounted)toast(c,c.tr('تم تسجيل القرار','Decision recorded'));}
   catch(e){if(c.mounted)toast(c,failureText(c,e));}
  }
 }
@@ -101,7 +110,7 @@ class HeldBatches extends StatelessWidget{
     final reason=TextEditingController();final scope=app.scopeRevision;
     final answer=await showDialog<String>(context:m,builder:(dialog)=>AlertDialog(title:Text(c.tr('سبب إلغاء العزل','Release reason')),content:TextField(controller:reason,maxLines:3),actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(c.tr('إلغاء','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(dialog,reason.text.trim()),child:Text(c.tr('تأكيد','Confirm')))]));
     reason.dispose();if(answer==null||answer.isEmpty||!m.mounted||scope!=app.scopeRevision)return;
-    try{await app.execute('/api/agent/operations/batch-holds/${row['id']}/release',{'version':row['version'],'reason':answer},title:c.tr('إلغاء العزل','Release batch'));if(m.mounted)Navigator.pop(m);}
+    try{final endpoint='/api/agent/operations/batch-holds/${row['id']}/release';final pending=await app.pending();if(!m.mounted||scope!=app.scopeRevision)return;if(pending.any((x)=>x['path']==endpoint)){toast(m,c.tr('راجع العملية المعلقة أولًا.','Check the pending operation first.'));return;}await app.execute(endpoint,{'version':row['version'],'reason':answer},title:c.tr('إلغاء العزل','Release batch'));if(m.mounted)Navigator.pop(m);}
     catch(e){if(m.mounted)toast(m,failureText(m,e));}
    },child:Text(c.tr('إلغاء العزل','Release batch'))),
   ]))))));

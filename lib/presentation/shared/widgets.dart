@@ -231,3 +231,17 @@ Future<bool> confirm(BuildContext context,String message)async=>await showDialog
     TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(context.tr('رجوع','Back'))),
     FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(context.tr('تأكيد','Confirm'))),
   ]))??false;
+
+// Lightweight shared loading state, using real theme colors and no fake data.
+class RecordSkeleton extends StatelessWidget {
+ const RecordSkeleton({super.key});
+ @override Widget build(BuildContext context){
+  final color=Theme.of(context).colorScheme.surfaceContainerHighest;
+  return Semantics(label:context.tr('جاري تحميل السجلات','Loading records'),child:Column(children:[
+   for(var i=0;i<3;i++)Padding(padding:const EdgeInsets.only(bottom:8),child:Card(child:Padding(padding:const EdgeInsets.all(14),child:Row(children:[
+    Container(width:44,height:44,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(12))),
+    const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Container(height:12,width:double.infinity,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(4))),const SizedBox(height:10),FractionallySizedBox(widthFactor:.55,child:Container(height:10,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(4))))])),
+   ])))),
+  ]));
+ }
+}

@@ -98,6 +98,15 @@ class _OperationPageState extends State<OperationPage>{
       }else{setState(()=>review=true);}return;
     }
     if (op.path.contains('{id}') && (widget.id ?? 0) <= 0) return;
+    if(op.key=='dispatchSupply'){
+      final requested=maps(payload(widget.seed)['lines']);
+      final batches=maps(values['batches']);
+      final totals=<int,double>{};
+      for(final batch in batches){final variant=numId(batch['productVariantId']);totals[variant]=(totals[variant]??0)+decimal(batch['quantity']);}
+      if(batches.isEmpty||totals.length!=requested.length||requested.any((l)=>(decimal(l['quantity'])-(totals[numId(l['productVariantId'])]??0)).abs()>0.000001)||batches.map((x)=>numId(x['batchId'])).toSet().length!=batches.length){
+        setState(()=>error=Failure(422,context.tr('يجب مطابقة كميات الدفعات المصروفة مع كل الأصناف المعتمدة، دون تكرار دفعة.','Dispatched batch totals must match the approved items without duplicate batches.')));return;
+      }
+    }
     setState((){busy=true;error=null;});
     try{
       final body=prepareBody(op,values,widget.seed,app.grantId,app.repo.session?.userId);
@@ -135,6 +144,10 @@ class _OperationPageState extends State<OperationPage>{
     }
     final content=Form(key:form,child:PageBody(children:[
       if(op.key=='handover')Facts(widget.seed,fields:['paymentStatus','cashToCollect','currency']),
+      if(op.key=='dispatchSupply')...[
+       Heading(context.tr('الكميات المعتمدة','Approved quantities')),
+       for(final line in maps(payload(widget.seed)['lines']))Facts(line,fields:['productVariantId','quantity']),
+      ],
       if(op.version)Padding(padding:const EdgeInsets.only(bottom:14),child:StatusTag(str(widget.seed['status']))),
       if(op.key=='profile')Padding(padding:const EdgeInsets.only(bottom:16),child:BusyButton(icon:Icons.account_circle_outlined,label:context.tr('تحديث الصورة الشخصية','Update profile photo'),run:()async{
         final image=await ImagePicker().pickImage(source:ImageSource.gallery,maxWidth:1000,imageQuality:85);if(image==null)return;
@@ -153,7 +166,7 @@ class _OperationPageState extends State<OperationPage>{
           ...values, '_sourceLines':payload(widget.seed)['lines'],
           '_batchPurpose':switch (op.key) {
             'sale' || 'quote' => 'sale',
-            'transfer' => 'transfer',
+            'transfer' || 'dispatchSupply' => 'transfer',
             'stockCount' => 'count',
             'dispense' || 'releasePrescription' => 'dispense',
             _ => 'inventory',
