@@ -9,6 +9,7 @@ import 'connected_extensions.dart';
 typedef WorkspaceTab = (String route,String ar,String en);
 typedef WorkspaceSpec = (String ar,String en,List<WorkspaceTab> tabs);
 const connectedWorkspaces=<String,WorkspaceSpec>{
+ 'W-inventory':('المخزون','Inventory',[('I01','الأرصدة','Stock'),('I03','الدفعات','Batches'),('I04','الحركات','Movements')]),
  'W-invoices':('الفواتير وعروض الأسعار','Invoices & quotes',[('T06','الفواتير','Invoices'),('T09','عروض الأسعار','Quotes')]),
  'W-returns':('المرتجعات والاستردادات','Returns & refunds',[('B17-live','طلبات المرتجع','Returns'),('B28-live','الاستردادات','Refunds')]),
  'W-transfers':('التغذية والتحويلات','Stock requests & transfers',[('I07','طلبات التغذية','Requests'),('I06','التحويلات','Transfers')]),

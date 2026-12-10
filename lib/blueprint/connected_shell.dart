@@ -117,7 +117,7 @@ class ConnectedHub extends StatelessWidget{
   _HubLink('B20-live','دليل العملاء','Customers',Icons.people_outline),
  ];
  static const branchStock=[
-  _HubLink('I01','المخزون','Inventory',Icons.inventory_2_outlined),
+  _HubLink('W-inventory','المخزون','Inventory',Icons.inventory_2_outlined),
   _HubLink('I05','تنبيهات المخزون','Stock alerts',Icons.warning_amber),
   _HubLink('W-transfers','التغذية والتحويلات','Stock requests & transfers',Icons.swap_horiz),
   _HubLink('W-count','الجرد والفروقات','Stock count & differences',Icons.fact_check_outlined),
@@ -164,11 +164,24 @@ class ConnectedHub extends StatelessWidget{
  Widget scopeCard(BuildContext c)=>Card(child:ListTile(leading:const Icon(Icons.warehouse_outlined),title:Text(c.tr('نطاق العمل','Work scope')),subtitle:Text(c.app.grant==null?c.tr('لا يوجد تفويض نشط','No active delegation'):'${c.tr("المخزن","Warehouse")} #${c.app.grant!.warehouse} · ${c.tr("الصندوق","Cashbox")} ${c.app.grant!.cashbox??"—"}'),trailing:const Icon(Icons.expand_more),onTap:()=>chooseScope(c)));
  Future<void> chooseScope(BuildContext c)async{
   final app=c.app;
-  final id=await showModalBottomSheet<int>(context:c,showDragHandle:true,isScrollControlled:true,builder:(m)=>SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.all(18),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-   Text(c.tr('نطاق العمل','Work scope'),style:Theme.of(m).textTheme.titleLarge),
-   for(final g in app.access.grants.where((g)=>g.active))RadioListTile<int>(value:g.id,groupValue:app.grantId,onChanged:(v)=>Navigator.pop(m,v),title:Text('${c.tr("المخزن","Warehouse")} #${g.warehouse}'),subtitle:Text('${c.tr("الفرع","Store")} #${g.store} · ${c.tr("الصندوق","Cashbox")} ${g.cashbox??"—"}')),
-   if(!app.access.grants.any((g)=>g.active))Text(c.tr('لا يوجد تفويض نشط','No active delegation')),
-  ]))));
+  int? selected=app.grantId;
+  final id=await showModalBottomSheet<int>(context:c,showDragHandle:true,isScrollControlled:true,useSafeArea:true,builder:(m)=>StatefulBuilder(builder:(m,update){
+   final grants=app.access.grants.where((g)=>g.active).toList();
+   final active=grants.where((g)=>g.id==selected).firstOrNull;
+   return SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.all(18),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    Text(c.tr('اختيار نطاق العمل والتفويض','Choose work scope'),style:Theme.of(m).textTheme.titleLarge),
+    const SizedBox(height:12),
+    for(final g in grants)Padding(padding:const EdgeInsets.only(bottom:8),child:Card(child:RadioListTile<int>(value:g.id,groupValue:selected,onChanged:(v)=>update(()=>selected=v),title:Text('${c.tr("المخزن","Warehouse")} #${g.warehouse}'),subtitle:Text('${c.tr("المؤسسة","Store")} #${g.store} · ${c.tr("الصندوق","Cashbox")} ${g.cashbox??"—"}')))),
+    if(active!=null)...[
+     Heading(c.tr('الصلاحيات الممنوحة','Granted capabilities')),
+     Wrap(spacing:6,runSpacing:6,children:[for(final item in [(Cap.inventory,'المخزون','Inventory'),(Cap.sell,'البيع','Sales'),(Cap.purchase,'الشراء','Purchase'),(Cap.transfer,'التحويل','Transfer'),(Cap.count,'الجرد','Stock count'),(Cap.cash,'الصندوق','Cash'),(Cap.pickup,'الاستلام','Pickup'),(Cap.auction,'المزادات','Auctions'),(Cap.dispense,'الصرف','Dispense'),(Cap.credit,'الائتمان','Credit'),(Cap.discount,'الخصم','Discount')])if(active.allows(item.$1))Chip(avatar:const Icon(Icons.check,size:15),label:Text(c.tr(item.$2,item.$3)))]),
+     if(active.json['endsAt']!=null)Fact(c.tr('انتهاء التفويض','Expires'),active.json['endsAt']),
+     const SizedBox(height:12),
+    ],
+    if(grants.isEmpty)Text(c.tr('لا يوجد تفويض نشط','No active delegation')),
+    FilledButton(onPressed:active==null?null:()=>Navigator.pop(m,selected),child:Text(c.tr('تأكيد الاختيار','Confirm selection'))),
+   ])));
+  }));
   if(id==null||id==app.grantId||!c.mounted)return;
   if(app.basket.isNotEmpty||app.auctionDraft.isNotEmpty){
    final ok=await confirm(c,c.tr('تغيير النطاق يمسح السلة ومسودة المزاد. هل تريد المتابعة؟','Changing scope clears the cart and auction draft. Continue?'));if(!ok||!c.mounted)return;

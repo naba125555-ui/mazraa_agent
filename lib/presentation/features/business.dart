@@ -419,7 +419,7 @@ class _RecordSelector extends StatelessWidget {
       'T08' => ('/api/agent/commerce/documents', {'type': 'SalesInvoice'}, 50),
       'T14' => ('/api/agent/commerce/documents', {'type': 'PurchaseInvoice'}, 50),
       'N07' => ('/api/agent/finance/settlements', <String,dynamic>{}, 50),
-      'I03' => ('/api/agent/commerce/inventory', <String,dynamic>{}, 100),
+      'I03' || 'I04' => ('/api/agent/commerce/inventory', <String,dynamic>{}, 100),
       _ => ('', <String,dynamic>{}, 50),
     };
     if (path.isEmpty) return PageBody(children: [Empty(

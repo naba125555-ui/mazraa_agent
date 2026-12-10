@@ -42,6 +42,11 @@ void main(){
   for(final label in ['الفرع','المزادات','الطبي','حسابي']){
    final d=find.descendant(of:nav,matching:find.text(label));await t.tap(d);await settle(t);expect(t.takeException(),isNull,reason:label);
   }
+  await t.tap(find.descendant(of:nav,matching:find.text('الفرع')));await settle(t);
+  final invoiceHub=find.text('الفواتير وعروض الأسعار');
+  await t.ensureVisible(invoiceHub);await t.tap(invoiceHub);await settle(t);
+  expect(find.text('الفواتير'),findsOneWidget);
+  expect(find.text('عروض الأسعار'),findsOneWidget);
   expect(repo.writes,isEmpty);
   await t.pumpWidget(const SizedBox.shrink());app.dispose();
  });
