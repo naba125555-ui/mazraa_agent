@@ -58,7 +58,7 @@ class ReturnRequests extends StatelessWidget{
    Text(context.tr('طلب المرتجع','Return request'),style:Theme.of(c).textTheme.titleLarge),Facts(row,fields:['id','status','version']),
    Facts(payload(row)),
    if(numId(payload(row)['returnDocumentId'])>0)FilledButton(onPressed:(){Navigator.pop(c);context.open('T07',id:numId(payload(row)['returnDocumentId']));},child:Text(context.tr('المستند المرحل','Posted document'))),
-  ])))))));
+  ]))))));
  }
 }
 class RefundClaims extends StatelessWidget{
@@ -76,11 +76,15 @@ class RefundClaimPage extends StatefulWidget{
 }
 class _RefundClaimPageState extends State<RefundClaimPage>{
  final code=TextEditingController(),notes=TextEditingController();
- bool busy=false,closed=false;
+ bool busy=false,closed=false,confirming=false;
  String? message;
  @override void dispose(){code.dispose();notes.dispose();super.dispose();}
  Future<void> pay(bool approve)async{
-  if(busy||closed||!canOpenExtra(context,'B28-live'))return;
+  if(busy||closed||confirming||!canOpenExtra(context,'B28-live'))return;
+  confirming=true;
+  try{await _pay(approve);}finally{confirming=false;}
+ }
+ Future<void> _pay(bool approve)async{
   final app=context.app,row=widget.row;
   final id=numId(row['id']),version=numId(row['version']);
   if(id<=0||version<=0||app.grantId==null)return;
