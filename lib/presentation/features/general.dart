@@ -6,6 +6,7 @@ import '../navigation.dart';
 import '../shared/scope.dart';
 import '../shared/widgets.dart';
 import '../shared/forms.dart';
+import '../shared/preferences.dart';
 import 'sign_in.dart';
 export 'sign_in.dart' show SignInPage;
 
@@ -37,7 +38,8 @@ class GeneralPage extends StatelessWidget{
       case 'H08':return PageBody(children:[Panel(child:Column(children:[const BrandLogo(size:70),const SizedBox(height:12),
         Text(str(app.user['name']),style:Theme.of(context).textTheme.titleLarge),Text(str(app.user['email']))])),
         const SizedBox(height:12),OutlinedButton.icon(onPressed:()async{await _editProfile(context);await app.refreshAccess();},icon:const Icon(Icons.manage_accounts_outlined),label:Text(context.tr('تعديل الحساب','Edit account'))),
-        Heading(context.tr('التفضيلات','Preferences')),Panel(child:Column(children:[
+        Heading(context.tr('التفضيلات','Preferences')),
+        if(CompactOperationScope.active(context))Card(child:ListTile(leading:const Icon(Icons.tune),title:Text(context.tr('اللغة والمظهر','Language & appearance')),trailing:const Icon(Icons.expand_more),onTap:()=>showConnectedPreferences(context)))else Panel(child:Column(children:[
           ListTile(leading:const Icon(Icons.language),title:Text(context.tr('اللغة','Language')),trailing:DropdownButton<String>(value:app.language,items:const [DropdownMenuItem(value:'ar',child:Text('العربية')),DropdownMenuItem(value:'en',child:Text('English'))],onChanged:(v)=>app.preferences(language:v))),
           ListTile(leading:const Icon(Icons.dark_mode_outlined),title:Text(context.tr('المظهر','Appearance')),trailing:DropdownButton<String>(value:app.theme,items:[
             DropdownMenuItem(value:'system',child:Text(context.tr('النظام','System'))),DropdownMenuItem(value:'light',child:Text(context.tr('فاتح','Light'))),DropdownMenuItem(value:'dark',child:Text(context.tr('داكن','Dark')))],onChanged:(v)=>app.preferences(theme:v))),

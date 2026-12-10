@@ -19,6 +19,7 @@ class ClinicalPage extends StatelessWidget{
   const ClinicalPage(this.screen,{super.key,this.id,this.seed=const {}});
   final String screen;final int? id;final Json seed;
   @override Widget build(BuildContext context){final app=context.app;
+    if(screen=='C01'&&CompactOperationScope.active(context))return const _CompactCases();
     if (screen == 'C01') {
       return PagedRecords(
         key: ValueKey(app.revision),
@@ -203,4 +204,20 @@ class CaseAttachments extends StatelessWidget{
       }catch(e){if(context.mounted)toast(context,failureText(context,e));}
     }),
   ]));
+}
+
+class _CompactCases extends StatefulWidget{
+ const _CompactCases();
+ @override State<_CompactCases> createState()=>_CompactCasesState();
+}
+class _CompactCasesState extends State<_CompactCases>{
+ String filter='';
+ @override Widget build(BuildContext c){
+  final app=c.app;
+  final options=[('',c.tr('الكل','All')),('Assigned',c.tr('الإحالات','Referrals')),('Active',c.tr('النشطة','Active')),('Closed',c.tr('المغلقة','Closed'))];
+  return Column(children:[
+   Padding(padding:const EdgeInsets.fromLTRB(12,8,12,4),child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[for(final x in options)Padding(padding:const EdgeInsetsDirectional.only(end:6),child:ChoiceChip(label:Text(x.$2),selected:filter==x.$1,onSelected:(_)=>setState(()=>filter=x.$1)))]))),
+   Expanded(child:PagedRecords(key:ValueKey('cases:${app.revision}:$filter'),load:(after)=>app.page('/api/vet/cases',afterId:after),include:(row)=>filter.isEmpty||row['status']==filter,itemBuilder:(row)=>_ConsultationTile(caseRow:row))),
+  ]);
+ }
 }

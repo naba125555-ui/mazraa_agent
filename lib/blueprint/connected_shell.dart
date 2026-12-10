@@ -78,13 +78,15 @@ class _ConnectedShellState extends State<ConnectedShell> with WidgetsBindingObse
    for(var i=0;i<5;i++){keys[i]=GlobalKey<NavigatorState>();observers[i]=_observer(i);depth[i]=1;}
    visited..clear()..add(tab);
   }
+  final top=observers[tab].stack.lastOrNull?.settings.name?.split(':').first;
+  final showNavigation=depth[tab]<=1||top!=null&&(connectedWorkspaces.containsKey(top)||const {'T02','A01','C01','G01','N08','F09','H07'}.contains(top));
   return NavScope(open:open,child:PopScope(canPop:false,onPopInvokedWithResult:(didPop,result)async{
    if(didPop)return;
    if(await keys[tab].currentState?.maybePop()==true)return;
    if(mounted&&tab!=0)select(0);
   },child:Scaffold(
    body:IndexedStack(index:tab,children:[for(var i=0;i<5;i++)if(visited.contains(i))Navigator(key:keys[i],observers:[observers[i]],onGenerateRoute:(_)=>MaterialPageRoute<void>(settings:RouteSettings(name:'section:$i'),builder:(_)=>root(i)))else const SizedBox.shrink()]),
-   bottomNavigationBar:depth[tab]>1?null:NavigationBar(selectedIndex:tab,onDestinationSelected:select,destinations:[
+   bottomNavigationBar:!showNavigation?null:NavigationBar(selectedIndex:tab,onDestinationSelected:select,destinations:[
     NavigationDestination(icon:const Icon(Icons.home_outlined),selectedIcon:const Icon(Icons.home_rounded),label:context.tr('الرئيسية','Home')),
     NavigationDestination(icon:const Icon(Icons.storefront_outlined),label:context.tr('الفرع','Branch')),
     NavigationDestination(icon:const Icon(Icons.gavel_outlined),label:context.tr('المزادات','Auctions')),

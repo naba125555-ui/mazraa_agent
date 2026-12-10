@@ -55,6 +55,7 @@ jobs:
           path: ~/.android/debug.keystore
           key: mazraa-agent-blueprint-signing-v1
       - name: Prepare Android and isolate installed preview
+        id: prepare
         run: |
           bash tool/prepare_android.sh
           python3 - <<'PY'
@@ -88,6 +89,7 @@ jobs:
           compression-level: 0
           retention-days: 14
       - name: Verify connected authentication and permissions
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: |
           set -o pipefail
           mkdir -p build/blueprint-previews

@@ -324,6 +324,9 @@ class _SaleCheckoutState extends State<SaleCheckout> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
                   children: [
+                    if(CompactOperationScope.active(context))Padding(padding:const EdgeInsets.only(top:8),child:Row(children:[
+                      for(final step in [(1,context.tr('بيانات البيع','Sale details')),(2,context.tr('المراجعة والتأكيد','Review & confirm'))])Expanded(child:Column(children:[CircleAvatar(radius:15,backgroundColor:step.$1==1||preview!=null?Theme.of(context).colorScheme.primary:Theme.of(context).colorScheme.surfaceContainerHighest,child:Text('${step.$1}',style:TextStyle(color:step.$1==1||preview!=null?Theme.of(context).colorScheme.onPrimary:Theme.of(context).colorScheme.onSurface))),const SizedBox(height:4),Text(step.$2,textAlign:TextAlign.center)])),
+                    ])),
                     Heading(
                       widget.quote
                           ? context.tr('فاتورة عرض سعر', 'Quotation')
@@ -440,7 +443,10 @@ class _SaleCheckoutState extends State<SaleCheckout> {
                               if (mounted) update();
                             },
                           ),
-                        if (methods.isNotEmpty)
+                        if(methods.isNotEmpty&&CompactOperationScope.active(context))Card(child:ListTile(leading:const Icon(Icons.payments_outlined),title:Text(context.tr('طريقة الدفع','Payment method')),subtitle:Text(method==null?'—':word(context,method)),trailing:const Icon(Icons.expand_more),onTap:()async{
+                          final chosen=await showModalBottomSheet<String>(context:context,useSafeArea:true,builder:(m)=>SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(context.tr('اختيار طريقة الدفع','Select payment method'),style:Theme.of(m).textTheme.titleLarge),for(final choice in methods)RadioListTile<String>(value:choice,groupValue:method,onChanged:(v)=>Navigator.pop(m,v),title:Text(word(context,choice))),Text(context.tr('المحفظة تُدفع من حساب العميل عبر عرض السعر عند إتاحتها.','Wallet payment is made by the customer through an eligible quotation.'),style:Theme.of(m).textTheme.bodySmall)]))));
+                          if(chosen!=null&&mounted)setState(()=>_method=chosen);
+                        }))else if (methods.isNotEmpty)
                           DropdownButtonFormField<String>(
                             key: ValueKey(methods.join(',')),
                             initialValue: method,

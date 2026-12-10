@@ -71,6 +71,7 @@ class BusinessPage extends StatelessWidget{
     }
     if (screen == 'T05') return SaleCheckout(quote:seed['quote']==true, existingQuote:obj(seed['existingQuote']));
     if(screen=='A02'||screen=='A03'||screen=='A04')return AuctionWizard(screen:screen);
+    if(screen=='A01'&&CompactOperationScope.active(context))return const _CompactAuctions();
     if (screen == 'A01') return PagedRecords(
       key: ValueKey('auctions:${app.revision}'),
       loadPage: (afterId) async {
@@ -741,4 +742,24 @@ class _AuctionWizardState extends State<AuctionWizard>{
         final result=await openOperation(context,'auction',initial:draft);if(result==null||!context.mounted)return;
         app.auctionDraft={};context.open('A05',id:numId(result['auctionId']));}),
     ]));}
+}
+
+class _CompactAuctions extends StatefulWidget{
+ const _CompactAuctions();
+ @override State<_CompactAuctions> createState()=>_CompactAuctionsState();
+}
+class _CompactAuctionsState extends State<_CompactAuctions>{
+ String filter='';
+ @override Widget build(BuildContext c){
+  final app=c.app;
+  final filters=[('',c.tr('الكل','All')),('Draft',c.tr('المسودات','Drafts')),('Scheduled',c.tr('المجدولة','Scheduled')),('Active',c.tr('النشطة','Active')),('Ended',c.tr('المنتهية','Ended'))];
+  return Column(children:[
+   Padding(padding:const EdgeInsets.fromLTRB(12,8,12,0),child:Row(children:[Expanded(child:FilledButton.icon(onPressed:()=>c.open('A02'),icon:const Icon(Icons.add),label:Text(c.tr('إنشاء مزاد','Create auction'))))])),
+   Padding(padding:const EdgeInsets.all(12),child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[for(final x in filters)Padding(padding:const EdgeInsetsDirectional.only(end:6),child:ChoiceChip(label:Text(x.$2),selected:filter==x.$1,onSelected:(_)=>setState(()=>filter=x.$1)))]))),
+   Expanded(child:PagedRecords(key:ValueKey('auctions:${app.scopeRevision}:${app.revision}:$filter'),loadPage:(after)async{
+    final result=obj(await app.read('/api/agent/marketplace/auctions',query:app.scoped({'afterId':after})));
+    return RecordPage(maps(result['auctions']),RecordPage.from(result).nextAfterId);
+   },include:(row)=>filter.isEmpty||row['status']==filter,itemBuilder:(auction)=>RecordTile(auction,icon:Icons.gavel_outlined,imageUrls:productImages(auction),onTap:()=>c.open('A05',id:numId(auction['id']),seed:auction)))),
+  ]);
+ }
 }
