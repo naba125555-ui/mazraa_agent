@@ -155,6 +155,7 @@ class _CheckoutState extends State<RebuiltCheckout>{
      if(!fromQuote&&decimal(config['maxDiscountPercent'])>0)TextField(controller:discount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:c.tr('الخصم (%)','Discount (%)'),helperText:'max ${config['maxDiscountPercent']}%')),
      if(!widget.quote)...[
       if(config['cash']==true&&config['cashShiftOpen']!=true)TextButton(onPressed:()=>c.open('W-cash'),child:Text(c.tr('فتح وردية نقدية من الصندوق','Open a shift in cashbox'))),
+      if(config['cash']==true&&config['cashShiftOpen']!=true)TextButton(onPressed:()=>setState(()=>options=a.read('/api/agent/commercial/checkout-options',query:a.scoped())),child:Text(c.tr('تحديث طرق الدفع','Refresh payment options'))),
       if(methods.isEmpty)Text(c.tr('لا توجد طريقة دفع متاحة','No available payment method')),
       Wrap(spacing:6,children:[for(final x in methods)ChoiceChip(label:Text(payment(x)),selected:selected==x,onSelected:busy?null:(_)=>setState(()=>method=x))]),
       if(selected=='BankTransfer')TextField(controller:bank,maxLength:150,decoration:InputDecoration(labelText:c.tr('مرجع التحويل','Bank reference'))),

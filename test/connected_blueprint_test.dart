@@ -6,6 +6,8 @@ import 'package:mazraa_agent/domain/models.dart';
 import 'package:mazraa_agent/blueprint/connected_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_repository.dart';
+import 'package:mazraa_agent/rebuild/workspace.dart';
+import 'package:mazraa_agent/rebuild/pos.dart';
 
 class LoginRepository extends FakeRepository {
  LoginRepository(){session=null;}
@@ -36,6 +38,8 @@ void main(){
   await t.enterText(fields.at(1),'fixture-password');await t.ensureVisible(button);await t.tap(button);await settle(t);
   expect(repo.logins,2);expect(app.signedIn,isTrue);expect(find.byType(ConnectedShell),findsOneWidget);
   expect(repo.reads.map((r)=>r['path']),containsAll(['/api/agent/mobile/bootstrap','/api/agent/me','/api/agent/operations/home','/api/users/me']));
+  expect(find.byType(RebuiltWorkspace),findsOneWidget);
+  expect(find.byType(RebuiltInsights),findsOneWidget);
   final nav=find.byType(NavigationBar);
   expect(nav,findsOneWidget);
   expect(t.widget<NavigationBar>(nav).destinations.length,5);
@@ -64,4 +68,21 @@ void main(){
   expect(repo.writes,isEmpty);
   await t.pumpWidget(const SizedBox.shrink());app.dispose();
  });
+ testWidgets('New POS adds repeated taps to one server-backed cart line',(t)async{
+  SharedPreferences.setMockInitialValues({'connected.intro':true});
+  final repo=FakeRepository(),app=AgentApp(repo);
+  t.view.physicalSize=const Size(430,932);t.view.devicePixelRatio=1;
+  addTearDown(t.view.resetPhysicalSize);addTearDown(t.view.resetDevicePixelRatio);
+  await app.initialize();await t.pumpWidget(ConnectedAgent(app:app));await settle(t);
+  final nav=find.byType(NavigationBar);
+  await t.tap(find.descendant(of:nav,matching:find.text('الفرع')));await settle(t);
+  final link=find.text('نقطة البيع');await t.ensureVisible(link);await t.tap(link);await settle(t);
+  expect(find.byType(RebuiltPos),findsOneWidget);
+  final product=find.byKey(const ValueKey('new-pos-item-1'));
+  await t.tap(product);await settle(t);await t.tap(product);await settle(t);
+  expect(app.basket.length,1);expect(app.basket.single['quantity'],2);
+  expect(repo.writes,isEmpty);
+  await t.pumpWidget(const SizedBox.shrink());app.dispose();
+ });
+
 }

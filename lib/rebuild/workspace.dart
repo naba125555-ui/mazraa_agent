@@ -96,7 +96,7 @@ class _AccountHeaderState extends State<AccountHeader>{
     }))),
    ])),
    if(!widget.back)IconButton(tooltip:c.tr('الإشعارات','Notifications'),onPressed:()=>c.open('H07'),icon:const Icon(Icons.notifications_outlined,color:Colors.white)),
-  ])))));
+  ]))));
  }
 }
 Future<void> pickScope(BuildContext c)async{
@@ -222,7 +222,7 @@ class _RebuiltInsightsState extends State<RebuiltInsights>{
      final values=[if(v.headline!=null)InsightValue(v.headlineAr,v.headlineEn,v.headline,unitAr:v.currency??'',unitEn:v.currency??''),...v.values].take(4).toList();
      if(values.isEmpty)return Center(child:Text(c.tr('لا توجد مؤشرات متاحة','No available metrics')));
      return Column(children:[
-      Expanded(child:Row(children:[for(var j=0;j<values.length;j++)Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:MetricTile(value:values[j],icon:kinds[i].icon,tint:[green,blue,amber,green][j],onTap:()=>showDetails(c,kinds[i],v)))])),
+      Expanded(child:Row(children:[for(var j=0;j<values.length;j++)Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:MetricTile(value:values[j],icon:kinds[i].icon,tint:[green,blue,amber,green][j],onTap:()=>showDetails(c,kinds[i],v))))])),
       if(v.series.isNotEmpty)SizedBox(height:32,child:MetricBars(v.series)),
       Text(v.period(app.ar),style:Theme.of(c).textTheme.bodySmall),
      ]);
