@@ -2,7 +2,7 @@ name: Connected Mazraa Agent ARM64
 on:
   push:
     branches: ['redesign/blueprint-ui-v1']
-    paths: ['.github/workflows/blueprint-preview.yml', 'lib/**', 'test/connected_blueprint_test.dart', 'assets/images/agent_auction.webp']
+    paths: ['.github/workflows/blueprint-preview.yml', 'lib/**', 'test/**', 'pubspec.yaml', 'assets/fonts/**', 'assets/images/agent_auction.webp']
   workflow_dispatch:
 permissions:
   contents: read
@@ -94,6 +94,12 @@ jobs:
           set -o pipefail
           mkdir -p build/blueprint-previews
           flutter test --no-pub test/connected_blueprint_test.dart --reporter expanded 2>&1 | tee build/blueprint-previews/TEST_REPORT.txt
+      - name: Capture rebuilt screen fixtures at S23 Ultra dimensions
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/blueprint-previews
+          flutter test --no-pub test/rebuild_visual_test.dart --reporter expanded 2>&1 | tee build/blueprint-previews/VISUAL_REPORT.txt
       - name: Upload connected verification report
         if: always()
         uses: actions/upload-artifact@v4
