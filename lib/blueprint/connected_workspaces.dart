@@ -5,6 +5,7 @@ import '../presentation/features/clinical.dart';
 import '../presentation/features/field.dart';
 import '../presentation/shared/forms.dart';
 import 'connected_reviews.dart';
+import '../rebuild/records.dart';
 import '../presentation/shared/scope.dart';
 import '../presentation/shared/widgets.dart';
 import 'connected_extensions.dart';
@@ -37,7 +38,7 @@ class ConnectedWorkspace extends StatelessWidget {
   if(tabs.isEmpty)return Scaffold(appBar:AppBar(title:Text(title)),body:const Empty(icon:Icons.lock_outline));
   return DefaultTabController(key:ValueKey(tabs.map((t)=>t.$1).join(',')),length:tabs.length,child:Scaffold(
    appBar:AppBar(title:Text(title),bottom:tabs.length<2?null:TabBar(isScrollable:true,tabAlignment:TabAlignment.start,tabs:[for(final t in tabs)Tab(text:context.tr(t.$2,t.$3))])),
-   body:SafeArea(top:false,bottom:false,child:TabBarView(children:[for(final t in tabs)switch(t.$1){
+   body:SafeArea(top:false,bottom:false,child:TabBarView(children:[for(final t in tabs)if(RebuiltRecords.supports(t.$1))RebuiltRecords(t.$1) else switch(t.$1){
     'B17-live'=>const ReturnRequests(),
     'B28-live'=>const RefundClaims(),
     'B-holds-live'=>const HeldBatches(),
