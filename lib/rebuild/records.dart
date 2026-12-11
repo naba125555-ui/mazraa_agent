@@ -39,7 +39,7 @@ const sources=<String,RecordSource>{
  'C14':RecordSource('/api/vet/prescription-orders','',Icons.receipt_long_outlined),
  'F01':RecordSource('/api/agent/field/tasks','F02',Icons.assignment_outlined,scope:false,statuses:['Assigned','Accepted','InProgress','Completed']),
  'F09':RecordSource('/api/agent/field/campaigns','F10',Icons.vaccines_outlined,scope:false,statuses:['Pending','Active','Completed']),
- 'F05':RecordSource('/api/agent/field/visits','F05',Icons.location_on_outlined,scope:false,statuses:['Scheduled','Started','Completed']),
+ 'F05':RecordSource('/api/agent/field/visits','F05',Icons.location_on_outlined,scope:false,statuses:['Scheduled','Started']),
  'B20-live':RecordSource('/api/agent/directory/customers','',Icons.person_outline,directory:true),
  'B17-live':RecordSource('/api/agent/returns','',Icons.assignment_return_outlined,statuses:['Pending','Approved','Rejected','Completed']),
 };
@@ -75,7 +75,7 @@ class RebuiltRecords extends StatefulWidget{
  @override State<RebuiltRecords> createState()=>_RecordsState();
 }
 class _RecordsState extends State<RebuiltRecords>{
- final all=<Json>[];final scroll=ScrollController(),query=TextEditingController();Timer? debounce;int? next=0,revision,scope;int generation=0;String term='',filter='';bool busy=false;Object? error;
+ final all=<Json>[];final scroll=ScrollController(),query=TextEditingController();Timer? debounce;int? next=0,revision,scope;int generation=0;String term='',filter='';String visitAction='start';bool busy=false;Object? error;
  RecordSource get spec=>sources[widget.route]!;
  @override void initState(){super.initState();scroll.addListener(()=>{if(scroll.hasClients&&scroll.position.extentAfter<260&&next!=null&&!busy&&error==null)load()});}
  @override void didChangeDependencies(){super.didChangeDependencies();final a=context.app;if(revision!=a.revision||scope!=a.scopeRevision){revision=a.revision;scope=a.scopeRevision;reset();}}
@@ -85,7 +85,7 @@ class _RecordsState extends State<RebuiltRecords>{
   if(busy||next==null)return;final a=context.app,g=generation,after=next!;
   setState(()=>{busy=true,error=null});
   try{
-   final params=<String,dynamic>{...spec.query,if(spec.scope)'delegationId':a.grantId,spec.cursor:after,if(widget.pointId!=null)'pointId':widget.pointId,if(spec.directory&&term.isNotEmpty)'search':term,if(widget.route=='B20-live'&&!a.allows(Cap.sell))'purpose':'statement'};
+   final params=<String,dynamic>{...spec.query,if(widget.route=='F05')'action':visitAction,if(spec.scope)'delegationId':a.grantId,spec.cursor:after,if(widget.pointId!=null)'pointId':widget.pointId,if(spec.directory&&term.isNotEmpty)'search':term,if(widget.route=='B20-live'&&!a.allows(Cap.sell))'purpose':'statement'};
    final raw=await a.read(spec.path,query:params),map=obj(raw);
    var page=spec.collection==null?rows(raw):maps(map[spec.collection]);
    if(widget.route=='N06')page=[for(final x in page){...x,'id':x['journalEntryId']}];
@@ -99,7 +99,7 @@ class _RecordsState extends State<RebuiltRecords>{
  void open(Json row){
   final c=context,id=numId(row['id']);
   if(widget.route=='C14'){openOperation(c,'releasePrescription',id:numId(payload(row)['orderId']),seed:row);return;}
-  if(spec.target.isNotEmpty&&id>0){c.open(spec.target,id:id,seed:row);return;}
+  if(spec.target.isNotEmpty&&id>0){c.open(widget.route=='F05'&&visitAction=='resume'?'F06':spec.target,id:id,seed:row);return;}
   showModalBottomSheet<void>(context:c,useSafeArea:true,isScrollControlled:true,builder:(m)=>FractionallySizedBox(heightFactor:.78,child:ListView(padding:const EdgeInsets.all(14),children:[
    SectionLabel(titleOf(row),spec.icon),if(rowStatus(row).isNotEmpty)Align(alignment:AlignmentDirectional.centerStart,child:RecordState(rowStatus(row))),const SizedBox(height:10),
    SurfacePanel(child:ValueRows(row,fields:const ['id','createdAt','updatedAt','warehouseId','otherWarehouseId','amount','direction','transactionType','referenceId','address'])),
@@ -138,6 +138,7 @@ class _RecordsState extends State<RebuiltRecords>{
   return Column(children:[
    Padding(padding:const EdgeInsets.fromLTRB(10,8,10,0),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     actions(c),
+    if(widget.route=='F05')Padding(padding:const EdgeInsets.only(bottom:8),child:SegmentedButton<String>(segments:[ButtonSegment(value:'start',label:Text(c.tr('بدء زيارة','Start'))),ButtonSegment(value:'resume',label:Text(c.tr('استكمال زيارة','Resume')))],selected:{visitAction},onSelectionChanged:(v)=>setState((){visitAction=v.single;filter='';reset();}))),
     TextField(controller:query,decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:spec.directory?c.tr('بحث في الدليل','Search directory'):c.tr('بحث في السجلات المحمّلة','Search loaded records'),suffixIcon:IconButton(onPressed:()=>setState((){query.clear();term='';if(spec.directory)reset();}),icon:const Icon(Icons.close))),onChanged:(v){debounce?.cancel();debounce=Timer(const Duration(milliseconds:250),(){if(mounted)setState((){term=v.trim();if(spec.directory)reset();});});}),
     if(spec.statuses.isNotEmpty)SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[for(final s in ['',...spec.statuses])Padding(padding:const EdgeInsetsDirectional.only(end:6),child:ChoiceChip(label:Text(s.isEmpty?c.tr('الكل','All'):statusText(c,s)),selected:filter==s,onSelected:(_)=>setState(()=>filter=s)))])),
    ])),

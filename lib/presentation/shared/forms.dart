@@ -11,6 +11,7 @@ import 'product_thumbnail.dart';
 import 'scope.dart';
 import 'widgets.dart';
 import 'scanner.dart';
+import '../../rebuild/workspace.dart' show SurfacePanel, SectionLabel, green;
 
 bool _canRun(AgentApp app, Operation operation) =>
     app.signedIn &&
@@ -119,6 +120,7 @@ class _OperationPageState extends State<OperationPage>{
         setState(() {
           responseVersion = result['version'] is num ? numId(result['version']) : null;
           review = false;
+          auctionRequestId = null; // A definitive rejection permits a new corrected command.
           error = Failure(422, context.tr('رفض السيرفر رمز التحقق. راجع الرمز وأعد المحاولة.', 'The server rejected the verification code. Check the code and try again.'));
         });
         return;
@@ -143,6 +145,10 @@ class _OperationPageState extends State<OperationPage>{
       return widget.embedded ? denial : Scaffold(appBar: AppBar(title: Text(app.tr(op.ar, op.en))), body: denial);
     }
     final content=Form(key:form,child:PageBody(children:[
+      if(CompactOperationScope.active(context))...[
+       SurfacePanel(child:Row(children:[for(final item in [(0,context.tr('إدخال البيانات','Enter details')),(1,context.tr('المراجعة والتأكيد','Review & confirm'))])Expanded(child:Column(children:[CircleAvatar(radius:15,backgroundColor:(review?1:0)>=item.$1?Theme.of(context).colorScheme.primary:Theme.of(context).colorScheme.surfaceContainerHighest,child:Text('${item.$1+1}',style:TextStyle(color:(review?1:0)>=item.$1?Theme.of(context).colorScheme.onPrimary:Theme.of(context).colorScheme.onSurface))),const SizedBox(height:5),Text(item.$2,textAlign:TextAlign.center,style:Theme.of(context).textTheme.bodySmall)]))])),
+       const SizedBox(height:12),
+      ],
       if(op.key=='handover')Facts(widget.seed,fields:['paymentStatus','cashToCollect','currency']),
       if(op.key=='dispatchSupply')...[
        Heading(context.tr('الكميات المعتمدة','Approved quantities')),
@@ -155,7 +161,7 @@ class _OperationPageState extends State<OperationPage>{
       })),
       if(review)...[
         Notice(context.tr('راجع البيانات قبل التأكيد. لن تُعتمد العملية إلا بعد تأكيد السيرفر.','Review before confirming. The operation is final only after server confirmation.')),
-        const SizedBox(height:14),Facts(values),const SizedBox(height:12),
+        const SizedBox(height:14),Facts({for(final e in values.entries)if(!e.key.toLowerCase().contains('password')&&!['code','accessCode'].contains(e.key))e.key:e.value}),if(op.key=='password')Text(context.tr('تم إخفاء كلمات المرور في المعاينة.','Passwords are hidden in this preview.')),const SizedBox(height:12),
         if(quoted!=null)...[Heading(context.tr('العرض النهائي والضريبة','Final quote and tax')),RecordDetails(payload(quoted!))],
         for(final field in op.fields.where((f)=>f.kind==InputKind.lines))...[
           Heading(word(context,field.key)),for(final row in maps(values[field.key]))Padding(padding:const EdgeInsets.only(bottom:10),child:Facts(row))],
