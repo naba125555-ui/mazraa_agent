@@ -7,6 +7,7 @@ import '../presentation/shared/scope.dart';
 import '../presentation/shared/widgets.dart';
 import '../presentation/shell.dart';
 import '../rebuild/workspace.dart';
+import '../rebuild/pos.dart';
 import 'connected_extensions.dart';
 import 'connected_workspaces.dart';
 
@@ -60,7 +61,7 @@ class _ConnectedShellState extends State<ConnectedShell> with WidgetsBindingObse
   if(observer.stack.any((r)=>r.settings.name==signature)){
    nav.popUntil((r)=>r.settings.name==signature);return;
   }
-  nav.push(MaterialPageRoute<void>(settings:RouteSettings(name:signature),builder:(_)=>route=='H07'?const RebuiltNotifications():route=='H09'?const RebuiltSync():grouped?ConnectedWorkspace(route):extra?ConnectedExtraPage(route):ScreenPage(route,id:id,seed:seed??{},compact:true)));
+  nav.push(MaterialPageRoute<void>(settings:RouteSettings(name:signature),builder:(_)=>route=='H07'?const RebuiltNotifications():route=='H09'?const RebuiltSync():route=='T02'?const RebuiltPos():route=='T05'?RebuiltCheckout(quote:seed?['quote']==true,existing:obj(seed?['existingQuote'])):grouped?ConnectedWorkspace(route):extra?ConnectedExtraPage(route):ScreenPage(route,id:id,seed:seed??{},compact:true)));
  }
  Widget root(int i)=>RebuiltWorkspace(section:i);
  @override Widget build(BuildContext context){

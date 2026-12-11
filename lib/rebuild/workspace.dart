@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../application/agent_app.dart';
 import '../domain/models.dart';
+import '../domain/api_origin.dart';
 import '../domain/screens.dart';
 import '../presentation/navigation.dart';
 import '../presentation/shared/scope.dart';
@@ -81,7 +81,7 @@ class _AccountHeaderState extends State<AccountHeader>{
   final available=profile['isAvailable']==true;
   return ColoredBox(color:green,child:SafeArea(bottom:false,child:Padding(padding:const EdgeInsetsDirectional.fromSTEB(12,7,12,9),child:Row(children:[
    if(widget.back)IconButton(onPressed:()=>Navigator.maybePop(c),icon:const Icon(Icons.arrow_back,color:Colors.white)),
-   const CircleAvatar(radius:22,backgroundColor:Color(0xffe5f1e8),child:Icon(Icons.person_outline,color:green)),
+   RebuildPhoto(url:str(app.user['profileImageUrl']??obj(app.profile['user'])['profileImageUrl']),size:44,icon:Icons.person_outline,round:true),
    const SizedBox(width:8),
    Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Text(name.isEmpty?c.tr('حسابي','My account'):name,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:15)),
@@ -137,13 +137,13 @@ class ScopePanel extends StatelessWidget{
  }
 }
 class ActionGrid extends StatelessWidget{
- const ActionGrid(this.actions,{super.key,this.columns=4});
- final List<WorkAction> actions;final int columns;
+ const ActionGrid(this.actions,{super.key,this.columns=4,this.onOpen});
+ final List<WorkAction> actions;final int columns;final void Function(String)? onOpen;
  @override Widget build(BuildContext c){
   final items=actions.where((a)=>permitted(c,a.route)).toList();
   return LayoutBuilder(builder:(c,b){
    final n=b.maxWidth<340?math.min(columns,3):columns;
-   return Wrap(spacing:6,runSpacing:6,children:[for(final a in items)SizedBox(width:(b.maxWidth-(n-1)*6)/n,child:Material(color:Theme.of(c).colorScheme.surface,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10),side:BorderSide(color:Theme.of(c).colorScheme.outline)),child:InkWell(borderRadius:BorderRadius.circular(10),onTap:()=>c.open(a.route),child:Padding(padding:const EdgeInsets.symmetric(vertical:11,horizontal:3),child:Column(children:[Icon(a.icon,color:a.tint,size:25),const SizedBox(height:5),Text(c.tr(a.ar,a.en),textAlign:TextAlign.center,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700))])))))]);
+   return Wrap(spacing:6,runSpacing:6,children:[for(final a in items)SizedBox(width:(b.maxWidth-(n-1)*6)/n,child:Material(color:Theme.of(c).colorScheme.surface,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10),side:BorderSide(color:Theme.of(c).colorScheme.outline)),child:InkWell(borderRadius:BorderRadius.circular(10),onTap:()=>onOpen!=null?onOpen!(a.route):c.open(a.route),child:Padding(padding:const EdgeInsets.symmetric(vertical:11,horizontal:3),child:Column(children:[Icon(a.icon,color:a.tint,size:25),const SizedBox(height:5),Text(c.tr(a.ar,a.en),textAlign:TextAlign.center,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700))])))))]);
   });
  }
 }
@@ -157,7 +157,7 @@ class RebuiltWorkspace extends StatelessWidget{
     if(section==0)...[
      const ScopePanel(),const SizedBox(height:10),const RebuiltInsights(),const SizedBox(height:10),
      const FollowUpPanel(),const SizedBox(height:10),
-     SurfacePanel(child:Column(children:[SectionLabel(c.tr('الإجراءات السريعة','Quick actions'),Icons.bolt_outlined,action:TextButton(onPressed:()=>showModalBottomSheet<void>(context:c,isScrollControlled:true,useSafeArea:true,builder:(m)=>FractionallySizedBox(heightFactor:.75,child:ListView(padding:const EdgeInsets.all(12),children:[SectionLabel(c.tr('جميع الإجراءات السريعة','All quick actions'),Icons.bolt_outlined),const SizedBox(height:12),ActionGrid([...branchActions,...auctionActions,...medicalActions,syncAction],columns:3)]))),child:Text(c.tr('الكل','All')))),ActionGrid([branchActions[0],auctionActions[1],branchActions[2],medicalActions[0],medicalActions[2],branchActions[7],branchActions[9],branchActions[12]])])),
+     SurfacePanel(child:Column(children:[SectionLabel(c.tr('الإجراءات السريعة','Quick actions'),Icons.bolt_outlined,action:TextButton(onPressed:()=>showModalBottomSheet<void>(context:c,isScrollControlled:true,useSafeArea:true,builder:(m)=>FractionallySizedBox(heightFactor:.75,child:ListView(padding:const EdgeInsets.all(12),children:[SectionLabel(c.tr('جميع الإجراءات السريعة','All quick actions'),Icons.bolt_outlined),const SizedBox(height:12),ActionGrid([...branchActions,...auctionActions,...medicalActions,syncAction],columns:3,onOpen:(route){Navigator.pop(m);c.open(route);})]))),child:Text(c.tr('الكل','All')))),ActionGrid([branchActions[0],auctionActions[1],branchActions[2],medicalActions[0],medicalActions[2],branchActions[7],branchActions[9],branchActions[12]])])),
      const SizedBox(height:10),const SyncStrip(),
     ]else if(section==1)...[
      const ScopePanel(),const SizedBox(height:10),
@@ -237,7 +237,7 @@ class _RebuiltInsightsState extends State<RebuiltInsights>{
   for(final a in v.values)ListTile(title:Text(a.label(c.app.ar)),trailing:Text('${number(a.value)} ${a.unit(c.app.ar)}')),
   if(v.series.isNotEmpty)SizedBox(height:120,child:MetricBars(v.series)),
   if(v.note(c.app.ar).isNotEmpty)Text(v.note(c.app.ar)),
-  if(k!=InsightKind.overview)FilledButton(onPressed:()=>c.open(k.route),child:Text(k.action(c.app.ar))),
+  if(k!=InsightKind.overview)FilledButton(onPressed:(){Navigator.pop(m);c.open(k.route);},child:Text(k.action(c.app.ar))),
  ])));
 }
 class MetricTile extends StatelessWidget{
@@ -255,9 +255,18 @@ class MetricBars extends StatelessWidget{
 class FollowUpPanel extends StatelessWidget{
  const FollowUpPanel({super.key});
  @override Widget build(BuildContext c){
-  final a=c.app,items=<WorkAction>[if(a.access.doctor)medicalActions[0],if(a.access.doctor)medicalActions[2],if(a.allows(Cap.transfer))branchActions[3],if(a.allows(Cap.auction))auctionActions[0]];
+  final app=c.app,summary=app.summary;
+  final entries=[
+   if(app.access.doctor)('C01','إحالات جديدة','New referrals',Icons.medical_services_outlined,summary['caseOffers'],blue),
+   if(app.access.doctor)('C01','حالات نشطة','Active cases',Icons.forum_outlined,summary['activeCases'],green),
+   if(app.allows(Cap.inventory))('G01','مقترحات بانتظار المراجعة','Pending proposals',Icons.lightbulb_outline,summary['pendingProposals'],amber),
+   if(app.allows(Cap.cash))('W-cash','ورديات مفتوحة','Open shifts',Icons.account_balance_wallet_outlined,summary['openShifts'],green),
+  ];
   return SurfacePanel(child:Column(children:[SectionLabel(c.tr('تحتاج إلى متابعة','Needs attention'),Icons.checklist_rounded),
-   const SizedBox(height:8),if(items.isEmpty)Text(c.tr('لا توجد خدمات متابعة مخولة','No authorized follow-up services'))else ActionGrid(items,columns:2),
+   Text(c.tr('ملخص أعمال الحساب','Account-wide work summary'),style:Theme.of(c).textTheme.bodySmall),
+   const SizedBox(height:8),
+   for(final e in entries)ListTile(dense:true,contentPadding:EdgeInsets.zero,leading:Icon(e.$4,color:e.$6),title:Text(c.tr(e.$2,e.$3)),trailing:Text(e.$5==null?'—':str(e.$5),style:Theme.of(c).textTheme.titleMedium),onTap:()=>c.open(e.$1)),
+   if(entries.isEmpty)Text(c.tr('لا توجد خدمات متابعة مخولة','No authorized follow-up services')),
   ]));
  }
 }
@@ -334,5 +343,15 @@ class _RebuiltSyncState extends State<RebuiltSync>{
     const SizedBox(height:10),SurfacePanel(child:Column(children:[SectionLabel(c.tr('عمليات بانتظار التأكيد','Unconfirmed operations'),Icons.fact_check_outlined),for(final op in pending)Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[ListTile(title:Text(str(op['title'])),subtitle:Text(dateText(op['createdAt']))),Row(children:[Expanded(child:OutlinedButton(onPressed:busy?null:()=>run(()async{final result=await app.commandStatus(str(op['id']));if(c.mounted)await showDialog<void>(context:c,builder:(m)=>AlertDialog(title:Text(c.tr('نتيجة العملية','Operation result')),content:SelectableText(jsonEncode(result)),actions:[TextButton(onPressed:()=>Navigator.pop(m),child:Text(c.tr('إغلاق','Close')))]));}),child:Text(c.tr('فحص النتيجة','Check result')))),const SizedBox(width:6),Expanded(child:OutlinedButton(onPressed:busy?null:()=>run(()async{await app.retry(op);}),child:Text(c.tr('إعادة نفس العملية','Retry same operation'))))])]),if(pending.isEmpty)Text(c.tr('لا توجد عمليات معلقة','No unconfirmed operations'))])),
    ]);
   }))]));
+ }
+}
+
+class RebuildPhoto extends StatelessWidget{
+ const RebuildPhoto({super.key,required this.url,this.size=64,this.icon=Icons.inventory_2_outlined,this.round=false});
+ final String url;final double size;final IconData icon;final bool round;
+ @override Widget build(BuildContext c){
+  final base=Uri.parse(apiBaseUrl),uri=base.resolve(url);
+  final fallback=Container(width:size,height:size,color:const Color(0xffe5f1e8),child:Icon(icon,color:green,size:size*.55));
+  return ClipRRect(borderRadius:BorderRadius.circular(round?size/2:10),child:url.isEmpty||uri.scheme!='https'||uri.origin!=base.origin?fallback:Image.network(uri.toString(),width:size,height:size,fit:BoxFit.cover,errorBuilder:(_,__,___)=>fallback));
  }
 }
