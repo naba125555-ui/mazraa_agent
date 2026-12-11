@@ -149,12 +149,12 @@ abstract final class HomeInsightsData {
     return base;
   }
 
-  static Future<InsightSnapshot> load(AgentApp app, InsightKind kind) async {
+  static Future<InsightSnapshot> load(AgentApp app, InsightKind kind,{DateTime? fromUtc,DateTime? beforeUtc}) async {
     if (!available(app).contains(kind)) throw const Failure(403, '');
     final revision = app.scopeRevision;
     final response = obj(await app.read(
       '/api/agent/operations/insights/${kind.name}',
-      query: app.scoped(),
+      query: app.scoped({if(fromUtc!=null)'from':fromUtc.toIso8601String().split('T').first,if(beforeUtc!=null)'before':beforeUtc.toIso8601String().split('T').first}),
     ));
     if (revision != app.scopeRevision) throw const Failure(403, '');
     if (response['contractVersion'] != 1 || response['section'] != kind.name ||
