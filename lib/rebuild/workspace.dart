@@ -59,9 +59,23 @@ const syncAction=WorkAction('H09','المزامنة','Sync',Icons.sync,blue);
 class SurfacePanel extends StatelessWidget{
  const SurfacePanel({super.key,required this.child,this.padding=const EdgeInsets.all(12)});
  final Widget child;final EdgeInsetsGeometry padding;
- @override Widget build(BuildContext c)=>Container(padding:padding,decoration:BoxDecoration(
-  color:Theme.of(c).colorScheme.surface,borderRadius:BorderRadius.circular(12),border:Border.all(color:Theme.of(c).colorScheme.outline),
-  boxShadow:const [BoxShadow(color:Color(0x09000000),blurRadius:5,offset:Offset(0,2))]),child:child);
+ @override Widget build(BuildContext c){
+  final colors=Theme.of(c).colorScheme;
+  // Own the Material surface so descendant ListTile/InkWell widgets paint
+  // highlights and ripples above the background rather than beneath a decoration.
+  return Material(
+   color:colors.surface,
+   surfaceTintColor:Colors.transparent,
+   elevation:1,
+   shadowColor:const Color(0x16000000),
+   shape:RoundedRectangleBorder(
+    borderRadius:BorderRadius.circular(12),
+    side:BorderSide(color:colors.outline),
+   ),
+   clipBehavior:Clip.antiAlias,
+   child:Padding(padding:padding,child:child),
+  );
+ }
 }
 class SectionLabel extends StatelessWidget{
  const SectionLabel(this.title,this.icon,{super.key,this.action});

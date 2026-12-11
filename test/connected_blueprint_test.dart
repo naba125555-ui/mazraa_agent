@@ -22,6 +22,20 @@ Future<void> settle(WidgetTester t)async{
  for(var i=0;i<8;i++){await t.pump(const Duration(milliseconds:100));}
 }
 void main(){
+ for(final brightness in Brightness.values){
+  testWidgets('SurfacePanel supports material ink and list interactions in ${brightness.name} mode',(t)async{
+   var tapped=false,checked=false;
+   await t.pumpWidget(MaterialApp(theme:ThemeData(brightness:brightness),home:Scaffold(body:SurfacePanel(child:Column(mainAxisSize:MainAxisSize.min,children:[
+    ListTile(title:const Text('Tap row'),onTap:()=>tapped=true),
+    StatefulBuilder(builder:(c,setState)=>CheckboxListTile(title:const Text('Check row'),value:checked,onChanged:(v)=>setState(()=>checked=v??false))),
+   ])))));
+   await t.pumpAndSettle();
+   expect(t.takeException(),isNull);
+   await t.tap(find.text('Tap row'));await t.pumpAndSettle();
+   await t.tap(find.text('Check row'));await t.pumpAndSettle();
+   expect(tapped,isTrue);expect(checked,isTrue);expect(t.takeException(),isNull);
+  });
+ }
  testWidgets('Onboarding, rejected login, successful login and five real workspaces',(t)async{
   SharedPreferences.setMockInitialValues({});
   final repo=LoginRepository(),app=AgentApp(repo);
