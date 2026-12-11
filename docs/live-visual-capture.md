@@ -1,0 +1,6 @@
+# Live demo account visual capture
+Optional Android integration test with the real authenticated account. Business writes are blocked; only login/logout and normal token rotation are permitted. No fake repository or fixed record IDs.
+## Secure setup
+This repository is public. Set repository Actions secrets MAZRAA_CAPTURE_EMAIL, MAZRAA_CAPTURE_PASSWORD, and MAZRAA_CAPTURE_ARCHIVE_PASSWORD (separate strong encryption passphrase). Rerun all jobs of the branch's Live account visual capture (encrypted) workflow. Without all three secrets the configuration job skips real capture. Only the encrypted archive is uploaded for three days. Decrypt locally with gpg --output mazraa-live.tar.gz --decrypt mazraa-live.tar.gz.gpg. Never commit credentials or publish raw screenshots.
+## Capture behavior
+Arabic/light, five roots, authorized statistics slides, group tabs, real list-derived detail IDs. Wait for successful authentication/bootstrap, no in-flight reads, no pending image loads, no visible spinner and a stable interval. A timeout or read/UI error is reported instead of calling the screen loaded. Output target 1440x3088. No real account execution verified yet. Existing fixture CI remains separate. This is not exhaustive coverage of the 110 design states.

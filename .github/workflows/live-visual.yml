@@ -1,0 +1,102 @@
+name: Live account visual capture (encrypted)
+on:
+  push:
+    branches: ['redesign/blueprint-ui-v1']
+    paths: ['.github/workflows/live-visual.yml','integration_test/live_visual_test.dart','test_driver/live_visual_driver.dart']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mazraa-live-visual
+  cancel-in-progress: true
+jobs:
+  configuration:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          CAPTURE_EMAIL: ${{ secrets.MAZRAA_CAPTURE_EMAIL }}
+          CAPTURE_PASSWORD: ${{ secrets.MAZRAA_CAPTURE_PASSWORD }}
+          ARCHIVE_PASSWORD: ${{ secrets.MAZRAA_CAPTURE_ARCHIVE_PASSWORD }}
+        run: |
+          if [[ -n "$CAPTURE_EMAIL" && -n "$CAPTURE_PASSWORD" && -n "$ARCHIVE_PASSWORD" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Live capture not configured; no login was attempted." >> "$GITHUB_STEP_SUMMARY"
+          fi
+  capture:
+    needs: configuration
+    if: needs.configuration.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.8'
+          channel: stable
+          cache: true
+      - name: Prepare Flutter and Android
+        run: |
+          bash tool/prepare_android.sh
+          flutter pub get
+      - name: Start isolated Android emulator
+        run: |
+          set -euo pipefail
+          sudo chmod a+rw /dev/kvm
+          sdkmanager "system-images;android-35;google_apis;x86_64" >/dev/null
+          echo no | avdmanager create avd --force --name mazraa_capture --package "system-images;android-35;google_apis;x86_64" >/dev/null
+          nohup "$ANDROID_HOME/emulator/emulator" -avd mazraa_capture -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 >"$RUNNER_TEMP/mazraa-emulator.log" 2>&1 &
+          adb wait-for-device
+          timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == "1" ]]; do sleep 3; done'
+          adb shell wm size 1440x3088
+          adb shell wm density 512
+          adb shell input keyevent 82
+      - name: Capture real data without publishing logs
+        env:
+          CAPTURE_EMAIL: ${{ secrets.MAZRAA_CAPTURE_EMAIL }}
+          CAPTURE_PASSWORD: ${{ secrets.MAZRAA_CAPTURE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          config="$RUNNER_TEMP/mazraa-capture-defines.json"
+          trap 'rm -f "$config" "$RUNNER_TEMP/mazraa-capture.log"' EXIT
+          python3 -c 'import os,json,sys; json.dump({k:os.environ[k] for k in ("CAPTURE_EMAIL","CAPTURE_PASSWORD")},open(sys.argv[1],"w"))' "$config"
+          if ! flutter drive -d emulator-5554 --driver=test_driver/live_visual_driver.dart --target=integration_test/live_visual_test.dart --dart-define-from-file="$config" >"$RUNNER_TEMP/mazraa-capture.log" 2>&1; then
+            echo "::error::Live capture failed. Raw account diagnostics are not published."
+            exit 1
+          fi
+      - name: Encrypt before upload
+        env:
+          ARCHIVE_PASSWORD: ${{ secrets.MAZRAA_CAPTURE_ARCHIVE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -s build/live-visual/report.json
+          mkdir -p build/encrypted-live-visual
+          tar -C build/live-visual -czf "$RUNNER_TEMP/mazraa-live.tar.gz" .
+          printf '%s' "$ARCHIVE_PASSWORD" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output build/encrypted-live-visual/mazraa-live.tar.gz.gpg "$RUNNER_TEMP/mazraa-live.tar.gz"
+          rm -f "$RUNNER_TEMP/mazraa-live.tar.gz"
+          rm -rf build/live-visual
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mazraa-live-visual-encrypted
+          path: build/encrypted-live-visual/mazraa-live.tar.gz.gpg
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+      - name: Cleanup
+        if: always()
+        run: |
+          rm -rf build/live-visual
+          rm -f "$RUNNER_TEMP/mazraa-capture-defines.json" "$RUNNER_TEMP/mazraa-capture.log" "$RUNNER_TEMP/mazraa-live.tar.gz"
+          adb emu kill || true
