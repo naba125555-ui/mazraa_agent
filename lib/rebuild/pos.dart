@@ -37,12 +37,13 @@ class _PosState extends State<RebuiltPos>{
   setState((){line.addAll({'name':titleOf(item),'sku':item['sku'],'imageUrl':photo(item),'unitPrice':item['unitPrice'],'availableStock':available,'quantity':decimal(line['quantity'])+1});if(old==null)a.basket.add(line);});
  }
  double total(List<Json> basket)=>basket.fold<double>(0,(s,x)=>s+decimal(x['quantity'])*decimal(x['unitPrice']));
+ double units(List<Json> basket)=>basket.fold<double>(0,(s,x)=>s+decimal(x['quantity']));
  Future<void> cart()async{
   final a=context.app,opened=a.scopeRevision;
   final action=await showModalBottomSheet<String>(context:context,useSafeArea:true,isScrollControlled:true,builder:(m)=>StatefulBuilder(builder:(m,update){
    final basket=opened==a.scopeRevision?a.basket:const <Json>[];
    return FractionallySizedBox(heightFactor:.80,child:Column(children:[
-    Padding(padding:const EdgeInsets.all(12),child:SectionLabel(context.tr('سلة المبيعات','Sale cart'),Icons.shopping_basket_outlined,action:Text('${basket.length}'))),
+    Padding(padding:const EdgeInsets.all(12),child:SectionLabel(context.tr('سلة المبيعات','Sale cart'),Icons.shopping_basket_outlined,action:TextButton.icon(onPressed:basket.isEmpty?null:()async{final yes=await showDialog<bool>(context:m,builder:(dialog)=>AlertDialog(icon:Icon(Icons.delete_outline,color:Theme.of(dialog).colorScheme.error),title:Text(context.tr('تأكيد تفريغ السلة','Clear cart?')),content:Text(context.tr('سيتم حذف ${basket.length} أصناف من السلة.','Remove ${basket.length} items from the cart.')),actions:[TextButton(onPressed:()=>Navigator.pop(dialog,false),child:Text(context.tr('إلغاء','Cancel'))),FilledButton(style:FilledButton.styleFrom(backgroundColor:Theme.of(dialog).colorScheme.error),onPressed:()=>Navigator.pop(dialog,true),child:Text(context.tr('تفريغ السلة','Clear cart')))]));if(yes==true&&m.mounted&&opened==a.scopeRevision)update(basket.clear);},icon:const Icon(Icons.delete_outline,size:17),label:Text(context.tr('تفريغ','Clear'))))),
     Expanded(child:ListView(padding:const EdgeInsets.all(10),children:[
      for(final x in basket)Padding(padding:const EdgeInsets.only(bottom:8),child:SurfacePanel(child:Column(children:[
       Row(children:[RebuildPhoto(url:str(x['imageUrl']),size:45),const SizedBox(width:8),Expanded(child:Text(str(x['name']),style:Theme.of(m).textTheme.titleMedium)),IconButton(onPressed:()=>update(()=>basket.remove(x)),icon:const Icon(Icons.delete_outline))]),
@@ -57,23 +58,34 @@ class _PosState extends State<RebuiltPos>{
  Widget itemCard(BuildContext c,Json x){
   final line=lineFor(x),price=x['unitPrice'];
   return Material(color:Theme.of(c).colorScheme.surface,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12),side:BorderSide(color:Theme.of(c).colorScheme.outline)),child:InkWell(key:ValueKey('new-pos-item-${x['productVariantId']}'),borderRadius:BorderRadius.circular(12),onTap:price is num?()=>add(x):null,child:Padding(padding:const EdgeInsets.all(8),child:grid?Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-   Center(child:RebuildPhoto(url:photo(x),size:68)),const SizedBox(height:4),Text(titleOf(x),maxLines:2,overflow:TextOverflow.ellipsis,style:Theme.of(c).textTheme.titleMedium),
-   Text('${c.tr('متاح','Available')} ${number(decimal(x['availableQuantity']))}',style:Theme.of(c).textTheme.bodySmall),const Spacer(),
-   Row(children:[Expanded(child:Text('${price is num?number(price):'—'} ${c.app.currency}',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:Theme.of(c).colorScheme.primary,fontWeight:FontWeight.w700))),if(line!=null)Text('×${number(decimal(line['quantity']))}'),const Icon(Icons.add_circle_outline,color:green,size:20)]),
+   Stack(children:[
+    Center(child:RebuildPhoto(url:photo(x),size:64)),
+    if(line!=null)PositionedDirectional(top:0,end:0,child:Container(padding:const EdgeInsets.symmetric(horizontal:6,vertical:2),decoration:BoxDecoration(color:green,borderRadius:BorderRadius.circular(7)),child:Text('×${number(decimal(line['quantity']))}',style:const TextStyle(color:Colors.white,fontSize:11,fontWeight:FontWeight.w700)))),
+   ]),const SizedBox(height:4),
+   Text(titleOf(x),textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)),
+   const Spacer(),
+   Container(padding:const EdgeInsets.symmetric(vertical:3,horizontal:4),decoration:BoxDecoration(color:Theme.of(c).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(8)),child:Text('${price is num?number(price):'—'} ${c.app.currency}',textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:Theme.of(c).colorScheme.primary,fontWeight:FontWeight.w700,fontSize:12))),
+   const SizedBox(height:3),Text('${c.tr('متاح','Available')}: ${number(decimal(x['availableQuantity']))} ${str(x['unit'])}',textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis,style:Theme.of(c).textTheme.bodySmall),
   ]):Row(children:[RebuildPhoto(url:photo(x),size:52),const SizedBox(width:8),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(titleOf(x)),Text('${str(x['sku'])} · ${number(decimal(x['availableQuantity']))}',style:Theme.of(c).textTheme.bodySmall)])),Text('${price is num?number(price):'—'} ${c.app.currency}'),const SizedBox(width:6),if(line!=null)Text('×${number(decimal(line['quantity']))}'),const Icon(Icons.add_circle_outline,color:green)]))));
  }
  @override Widget build(BuildContext c){
   final a=c.app;
   if(!a.allows(Cap.sell))return Scaffold(appBar:AppBar(title:Text(c.tr('نقطة البيع','Point of sale'))),body:Center(child:Text(c.tr('لا يوجد تفويض بيع','No sales authorization'))));
-  return Scaffold(appBar:AppBar(title:Text(c.tr('نقطة البيع','Point of sale'))),body:Column(children:[
-   Padding(padding:const EdgeInsets.all(10),child:const ScopePanel()),
-   Padding(padding:const EdgeInsets.symmetric(horizontal:10),child:TextField(controller:search,decoration:InputDecoration(hintText:c.tr('ابحث عن اسم الصنف أو الرمز','Search by item or SKU'),prefixIcon:const Icon(Icons.search),suffixIcon:IconButton(onPressed:()=>c.open('T03'),icon:const Icon(Icons.qr_code_scanner))),onChanged:(_){debounce?.cancel();debounce=Timer(const Duration(milliseconds:300),(){if(mounted)setState(reset);});})),
-   Padding(padding:const EdgeInsets.symmetric(horizontal:10),child:Row(children:[Expanded(child:Text(c.tr('الأصناف المتاحة للبيع','Sale items'),style:Theme.of(c).textTheme.titleMedium)),IconButton(onPressed:()=>setState(()=>grid=true),icon:Icon(Icons.grid_view,color:grid?green:null)),IconButton(onPressed:()=>setState(()=>grid=false),icon:Icon(Icons.view_list,color:!grid?green:null))])),
+  return Scaffold(body:Column(children:[
+   const AccountHeader(back:true),
+   Padding(padding:const EdgeInsets.all(10),child:const ScopePanel(sale:true)),
+   Padding(padding:const EdgeInsets.symmetric(horizontal:10),child:Row(children:[Expanded(child:TextField(controller:search,decoration:InputDecoration(hintText:c.tr('اسم الصنف أو الرمز','Item name or SKU'),prefixIcon:const Icon(Icons.search)),onChanged:(_){debounce?.cancel();debounce=Timer(const Duration(milliseconds:300),(){if(mounted)setState(reset);});})),const SizedBox(width:6),FilledButton(onPressed:()=>c.open('T03'),style:FilledButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:12)),child:const Icon(Icons.qr_code_scanner))])),
+   Padding(padding:const EdgeInsets.symmetric(horizontal:10),child:Row(children:[Expanded(child:Text('${c.tr('الأصناف المعروضة','Loaded items')}: ${items.length}',style:Theme.of(c).textTheme.titleMedium)),IconButton(onPressed:()=>setState(()=>grid=true),icon:Icon(Icons.grid_view,color:grid?green:null)),IconButton(onPressed:()=>setState(()=>grid=false),icon:Icon(Icons.view_list,color:!grid?green:null))])),
    Expanded(child:RefreshIndicator(onRefresh:()async{setState(reset);},child:CustomScrollView(controller:scroll,physics:const AlwaysScrollableScrollPhysics(),slivers:[
-    SliverPadding(padding:const EdgeInsets.all(10),sliver:grid?SliverGrid(delegate:SliverChildBuilderDelegate((c,i)=>itemCard(c,items[i]),childCount:items.length),gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:220,mainAxisExtent:172,crossAxisSpacing:8,mainAxisSpacing:8)):SliverList(delegate:SliverChildBuilderDelegate((c,i)=>Padding(padding:const EdgeInsets.only(bottom:6),child:itemCard(c,items[i])),childCount:items.length))),
+    SliverPadding(padding:const EdgeInsets.all(10),sliver:grid?SliverGrid(delegate:SliverChildBuilderDelegate((c,i)=>itemCard(c,items[i]),childCount:items.length),gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:MediaQuery.sizeOf(c).width>=390?3:2,mainAxisExtent:172,crossAxisSpacing:6,mainAxisSpacing:8)):SliverList(delegate:SliverChildBuilderDelegate((c,i)=>Padding(padding:const EdgeInsets.only(bottom:6),child:itemCard(c,items[i])),childCount:items.length))),
     SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.all(12),child:loading?const Center(child:CircularProgressIndicator()):failure!=null?Center(child:TextButton(onPressed:more,child:Text(errorMessage(c,failure)))):items.isEmpty?Center(child:Text(c.tr('لا توجد أصناف متاحة','No items available'))):cursor!=null?Center(child:TextButton(onPressed:more,child:Text(c.tr('عرض المزيد','Load more')))):const SizedBox.shrink())),
    ]))),
-   SurfacePanel(child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${a.basket.length} ${c.tr('صنف في السلة','items in cart')}'),Text('${number(total(a.basket))} ${a.currency}',style:Theme.of(c).textTheme.titleMedium)])),FilledButton.icon(onPressed:a.basket.isEmpty?null:cart,icon:const Icon(Icons.shopping_basket_outlined),label:Text(c.tr('عرض السلة','View cart')))])),
+   Padding(padding:const EdgeInsets.fromLTRB(8,4,8,8),child:Material(
+    color:green,borderRadius:BorderRadius.circular(16),child:Padding(padding:const EdgeInsets.all(9),child:Row(children:[
+     for(final metric in [(c.tr('الأصناف','Items'),'${a.basket.length}'),(c.tr('الوحدات','Units'),number(units(a.basket))),(c.tr('الإجمالي','Total'),'${number(total(a.basket))} ${a.currency}')])
+      Expanded(flex:metric.$1==c.tr('الإجمالي','Total')?2:1,child:Column(mainAxisSize:MainAxisSize.min,children:[Text(metric.$1,style:const TextStyle(color:Colors.white70,fontSize:10),maxLines:1),Text(metric.$2,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700,fontSize:13),maxLines:1,overflow:TextOverflow.ellipsis)])),
+     FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:Colors.white,foregroundColor:green,padding:const EdgeInsets.symmetric(horizontal:9),disabledBackgroundColor:Colors.white24,disabledForegroundColor:Colors.white70),onPressed:a.basket.isEmpty?null:cart,icon:const Icon(Icons.shopping_basket_outlined,size:18),label:Text(c.tr('عرض السلة','View cart'),style:const TextStyle(fontSize:11))),
+    ])))) ,
   ]));
  }
 }

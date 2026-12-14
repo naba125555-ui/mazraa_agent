@@ -21,3 +21,6 @@ Scope: 110 design references, not 110 separate routes. Status is implementation 
 2. Capture actual Flutter fixture screens at 1440×3088 in Arabic/light and English/dark; see CI artifact.
 3. Compare each capture to the corresponding original reference, including sheets, errors and scrolling. Do not declare visual parity until performed.
 4. Run authorized end-to-end staging workflows and permissions tests before release. Do not use live financial or clinical writes as test data.
+
+## First reference-driven revision
+Original home, cashier, cart and synchronization image files were recovered from the prior design session. This revision uses their visible shared header hierarchy, compact three-column cashier grid at wider phone widths, selected quantity badges, summary of real cart quantities and estimated total, and confirmation before clearing the cart. The original mockup sample counts, prices, product images, names and unsupported favorite/category controls are not hardcoded. The synchronization screen remains pending detailed visual revision. This is source-level alignment only, not a rendered pixel comparison or acceptance result.

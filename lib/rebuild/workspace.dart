@@ -69,7 +69,7 @@ class SurfacePanel extends StatelessWidget{
    elevation:1,
    shadowColor:const Color(0x16000000),
    shape:RoundedRectangleBorder(
-    borderRadius:BorderRadius.circular(12),
+    borderRadius:BorderRadius.circular(16),
     side:BorderSide(color:colors.outline),
    ),
    clipBehavior:Clip.antiAlias,
@@ -93,9 +93,18 @@ class _AccountHeaderState extends State<AccountHeader>{
   final app=c.app,profile=obj(app.profile['profile']);
   final name=str(app.user['name']??obj(app.profile['user'])['name']);
   final available=profile['isAvailable']==true;
-  return ColoredBox(color:green,child:SafeArea(bottom:false,child:Padding(padding:const EdgeInsetsDirectional.fromSTEB(12,7,12,9),child:Row(children:[
+  return DecoratedBox(decoration:const BoxDecoration(gradient:LinearGradient(
+   begin:Alignment.topRight,end:Alignment.bottomLeft,colors:[Color(0xff11533a),green])),
+   child:SafeArea(bottom:false,child:Padding(padding:const EdgeInsetsDirectional.fromSTEB(12,7,12,12),child:Column(children:[
+   Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+    Image.asset('assets/branding/mazraa.png',width:28,height:28,fit:BoxFit.contain),
+    const SizedBox(width:7),
+    Flexible(child:Text(c.tr('مزرعتي — الطبيب والوكيل','Mazraa — Doctor & Agent'),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:16,fontWeight:FontWeight.w700))),
+   ]),
+   const SizedBox(height:8),
+   Row(children:[
    if(widget.back)IconButton(onPressed:()=>Navigator.maybePop(c),icon:const Icon(Icons.arrow_back,color:Colors.white)),
-   RebuildPhoto(url:str(app.user['profileImageUrl']??obj(app.profile['user'])['profileImageUrl']),size:44,icon:Icons.person_outline,round:true),
+   RebuildPhoto(url:str(app.user['profileImageUrl']??obj(app.profile['user'])['profileImageUrl']),size:52,icon:Icons.person_outline,round:true),
    const SizedBox(width:8),
    Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Text(name.isEmpty?c.tr('حسابي','My account'):name,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:15)),
@@ -110,7 +119,7 @@ class _AccountHeaderState extends State<AccountHeader>{
     }))),
    ])),
    if(!widget.back)IconButton(tooltip:c.tr('الإشعارات','Notifications'),onPressed:()=>c.open('H07'),icon:const Icon(Icons.notifications_outlined,color:Colors.white)),
-  ]))));
+  ]),]))));
  }
 }
 Future<void> pickScope(BuildContext c)async{
@@ -137,15 +146,19 @@ Future<void> pickScope(BuildContext c)async{
  if(result!=null&&c.mounted&&epoch==app.repo.epoch)app.selectGrant(result);
 }
 class ScopePanel extends StatelessWidget{
- const ScopePanel({super.key});
+ const ScopePanel({super.key,this.sale=false});
+ final bool sale;
  @override Widget build(BuildContext c){
   final g=c.app.grant;
   return SurfacePanel(child:Column(children:[
-   SectionLabel(c.tr('نطاق العمل الحالي','Current work scope'),Icons.layers_outlined,action:OutlinedButton.icon(style:OutlinedButton.styleFrom(minimumSize:const Size(0,36),padding:const EdgeInsets.symmetric(horizontal:8)),onPressed:()=>pickScope(c),icon:const Icon(Icons.swap_horiz,size:16),label:Text(c.tr('تغيير النطاق','Change')))),
+   SectionLabel(sale?c.tr('نقطة البيع','Point of sale'):c.tr('نطاق العمل الحالي','Current work scope'),sale?Icons.point_of_sale_outlined:Icons.layers_outlined,action:OutlinedButton.icon(style:OutlinedButton.styleFrom(minimumSize:const Size(0,36),padding:const EdgeInsets.symmetric(horizontal:8)),onPressed:()=>pickScope(c),icon:const Icon(Icons.swap_horiz,size:16),label:Text(c.tr('تغيير النطاق','Change')))),
    const SizedBox(height:9),
    if(g==null)Text(c.tr('لا يوجد تفويض نشط','No active delegation'))else Row(children:[
     for(final item in [(c.tr('المؤسسة','Store'),str(g.json['storeName']).isEmpty?'#${g.store}':str(g.json['storeName']),Icons.business_outlined),(c.tr('المخزن','Warehouse'),str(g.json['warehouseName']).isEmpty?'#${g.warehouse}':str(g.json['warehouseName']),Icons.warehouse_outlined),(c.tr('الصندوق','Cashbox'),str(g.json['cashBoxName']).isEmpty?(g.cashbox==null?'—':'#${g.cashbox}'):str(g.json['cashBoxName']),Icons.account_balance_wallet_outlined)])
-    Expanded(child:Column(children:[Icon(item.$3,size:18,color:green),Text(item.$1,style:Theme.of(c).textTheme.bodySmall),Text(item.$2,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:Theme.of(c).textTheme.titleMedium)])),
+    Expanded(child:Column(children:[
+     Container(padding:const EdgeInsets.all(6),decoration:BoxDecoration(color:Theme.of(c).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(9)),child:Icon(item.$3,size:19,color:Theme.of(c).colorScheme.primary)),
+     const SizedBox(height:3),Text(item.$1,style:Theme.of(c).textTheme.bodySmall),
+     Text(item.$2,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:Theme.of(c).textTheme.titleMedium)])),
    ]),
   ]));
  }
