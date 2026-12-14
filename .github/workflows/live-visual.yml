@@ -27,8 +27,30 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "Live capture not configured; no login was attempted." >> "$GITHUB_STEP_SUMMARY"
           fi
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.8'
+          channel: stable
+          cache: true
+      - name: Validate capture harness without account secrets
+        run: |
+          bash tool/prepare_android.sh
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings integration_test test_driver
+          flutter build apk --debug --no-pub --target-platform android-x64 -t integration_test/live_visual_test.dart
   capture:
-    needs: configuration
+    needs: [configuration, validate]
     if: needs.configuration.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -71,7 +93,7 @@ jobs:
           config="$RUNNER_TEMP/mazraa-capture-defines.json"
           trap 'rm -f "$config" "$RUNNER_TEMP/mazraa-capture.log"' EXIT
           python3 -c 'import os,json,sys; json.dump({k:os.environ[k] for k in ("CAPTURE_EMAIL","CAPTURE_PASSWORD")},open(sys.argv[1],"w"))' "$config"
-          if ! flutter drive -d emulator-5554 --driver=test_driver/live_visual_driver.dart --target=integration_test/live_visual_test.dart --dart-define-from-file="$config" >"$RUNNER_TEMP/mazraa-capture.log" 2>&1; then
+          if ! flutter drive --debug -d emulator-5554 --driver=test_driver/live_visual_driver.dart --target=integration_test/live_visual_test.dart --dart-define-from-file="$config" >"$RUNNER_TEMP/mazraa-capture.log" 2>&1; then
             echo "::error::Live capture failed. Raw account diagnostics are not published."
             exit 1
           fi

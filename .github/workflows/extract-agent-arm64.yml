@@ -85,6 +85,7 @@ jobs:
       - name: Build one compact ARM64 release APK
         if: github.event_name != 'pull_request'
         run: |
+          bash tool/prepare_release_dependencies.sh
           flutter build apk --release --no-pub --target-platform android-arm64 --split-per-abi --tree-shake-icons --obfuscate --split-debug-info=build/agent-symbols
           apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           test -s "$apk"
