@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "notes": "Candidate references recovered from earlier design sessions; not approved golden baselines. Match each state manually before visual acceptance.",
+  "pairs": [
+    {
+      "plan": "05",
+      "capture": "root-1-ar-light.png",
+      "reference": "مزرعتي_لوحة_الطبيب_البيطري_اليومية.png",
+      "title": "Home"
+    },
+    {
+      "plan": "06",
+      "capture": "H07-ar-light.png",
+      "reference": "مركز_إشعارات_مزرعتي_بالعربية.png",
+      "title": "Notifications"
+    },
+    {
+      "plan": "11",
+      "capture": "root-2-ar-light.png",
+      "reference": "لوحة_عمليات_الفرع_الزراعية.png",
+      "title": "Branch"
+    },
+    {
+      "plan": "21",
+      "capture": "T02-ar-light.png",
+      "reference": "واجهة_نقطة_البيع_الخضراء_للعربية.png",
+      "title": "Point of sale"
+    },
+    {
+      "plan": "50",
+      "capture": "H09-ar-light.png",
+      "reference": "واجهة_مزامنة_وحالة_عربية_للطبيب.png",
+      "title": "Synchronization"
+    }
+  ]
+}
