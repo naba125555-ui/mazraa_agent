@@ -49,7 +49,7 @@ class _MetricCard extends StatelessWidget {
   final scheme=Theme.of(c).colorScheme;
   final dark=Theme.of(c).brightness==Brightness.dark;
   final accent=dark?Color.lerp(tint,Colors.white,.45)!:tint;
-  return Material(color:Color.alphaBlend(tint.withValues(alpha:dark?.22:.08),scheme.surface),borderRadius:BorderRadius.circular(13),elevation:1,shadowColor:const Color(0x16000000),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(13),child:Padding(padding:const EdgeInsets.all(5),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+  return Material(color:Color.alphaBlend(tint.withValues(alpha:dark ? .22 : .08),scheme.surface),borderRadius:BorderRadius.circular(13),elevation:1,shadowColor:const Color(0x16000000),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(13),child:Padding(padding:const EdgeInsets.all(5),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
    Icon(icon,size:showGraphic?22:17,color:accent),
    const SizedBox(height:2),
    Text(value.label(arabic),textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:10,fontWeight:FontWeight.w700,color:scheme.onSurface)),
@@ -62,7 +62,7 @@ class _MetricCard extends StatelessWidget {
       SizedBox.expand(child:CircularProgressIndicator(value:ratio,strokeWidth:5,backgroundColor:accent.withValues(alpha:.15),valueColor:AlwaysStoppedAnimation(accent),strokeCap:StrokeCap.round)),
       Text('${(ratio!*100).round()}%',style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700)),
      ]))),
-     Text(_tr(arabic,'من الحالتين','Of both states'),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:9)),
+     Text(_tr(arabic,'المسندة والنشطة','Assigned + active'),textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:9)),
     ]else...[
      _CountMarks(value:value.value,color:accent),
      Text(_tr(arabic,'العدد الحالي','Current count'),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:9)),
@@ -100,11 +100,11 @@ class InsightDataChart extends StatelessWidget {
    final low=all.fold<double>(0,math.min),high=all.fold<double>(0,math.max);
    return Column(key:const ValueKey('insight-time-chart'),crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     Row(children:[Expanded(child:_Legend(color:_green,label:first)),if(v.secondary.isNotEmpty)Expanded(child:_Legend(color:_amber,label:second)),Text(v.currency??'',style:Theme.of(c).textTheme.bodySmall)]),
-    Expanded(child:Row(children:[
+    Expanded(child:Row(textDirection:TextDirection.ltr,children:[
      SizedBox(width:36,child:Column(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(_n(high),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:9)),if(low<0)Text(_n(low),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:9))else const Text('0',style:TextStyle(fontSize:9))])),
      Expanded(child:Semantics(label:_tr(arabic,'الرسم الزمني من السيرفر','Server time series'),child:CustomPaint(painter:_SeriesPainter(series,v.secondary,scheme.outline,kind==InsightKind.field),child:const SizedBox.expand()))),
     ])),
-    if(v.days.isNotEmpty)Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(v.days.first,style:const TextStyle(fontSize:9)),Text(v.days.last,style:const TextStyle(fontSize:9))]),
+    if(v.days.isNotEmpty)Row(textDirection:TextDirection.ltr,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(v.days.first,style:const TextStyle(fontSize:9)),if(v.days.length>1)Text(v.days.last,style:const TextStyle(fontSize:9))]),
    ]);
   }
   final parts=v.parts.where((x)=>x.value!=null&&x.value!.isFinite&&x.value!>=0).toList();

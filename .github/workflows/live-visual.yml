@@ -2,7 +2,7 @@ name: Live account visual capture (encrypted)
 on:
   push:
     branches: ['redesign/blueprint-ui-v1']
-    paths: ['.github/workflows/live-visual.yml','integration_test/live_visual_test.dart','test_driver/live_visual_driver.dart']
+    paths: ['.github/workflows/live-visual.yml','integration_test/live_visual_test.dart','test_driver/live_visual_driver.dart','lib/rebuild/insight_visuals.dart','lib/rebuild/workspace.dart','lib/presentation/features/home_insights_data.dart']
   workflow_dispatch:
 permissions:
   contents: read

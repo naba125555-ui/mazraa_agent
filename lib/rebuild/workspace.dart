@@ -288,6 +288,7 @@ class _RebuiltInsightsState extends State<RebuiltInsights>{
   SectionLabel(k.title(c.app.ar),k.icon),Text(v.period(c.app.ar)),const SizedBox(height:10),
   if(v.headline!=null)Text('${number(v.headline)} ${v.currency??''}',style:Theme.of(m).textTheme.headlineMedium),
   for(final a in v.values)ListTile(title:Text(a.label(c.app.ar)),trailing:Text('${number(a.value)} ${a.unit(c.app.ar)}')),
+  for(final part in v.parts.where((p)=>!v.values.any((x)=>x.en==p.en&&x.value==p.value)))ListTile(dense:true,title:Text(part.label(c.app.ar)),trailing:Text(number(part.value))),
   if(v.series.isNotEmpty||v.parts.isNotEmpty)SizedBox(height:160,child:InsightDataChart(kind:k,snapshot:v,arabic:c.app.ar)),
   if(v.days.isNotEmpty)for(var i=0;i<v.series.length;i++)ListTile(dense:true,title:Text(i<v.days.length?v.days[i]:'${i+1}'),trailing:Text('${number(v.series[i])} ${v.currency??''}${i<v.secondary.length?' · ${number(v.secondary[i])}':''}')),
   if(v.note(c.app.ar).isNotEmpty)Text(v.note(c.app.ar)),

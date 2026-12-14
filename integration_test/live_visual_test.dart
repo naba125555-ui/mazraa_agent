@@ -39,7 +39,7 @@ Future<bool> loaded(WidgetTester t,CaptureRepository repo) async {
   final current=repo.completedReads;
   final idle=repo.activeReads==0 &&
    PaintingBinding.instance.imageCache.pendingImageCount==0 &&
-   find.byType(CircularProgressIndicator).evaluate().isEmpty;
+   find.byWidgetPredicate((w)=>w is CircularProgressIndicator&&w.value==null).evaluate().isEmpty;
   if(idle&&last==current){quiet++;}else{quiet=0;}
   last=current;
   if(quiet>=5){await t.pump(const Duration(milliseconds:250));return true;}
