@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import '../presentation/features/home_insights_data.dart';
 
 const _green=Color(0xff1f6e43), _blue=Color(0xff2a6f97), _amber=Color(0xffc9772b);
@@ -22,7 +22,7 @@ class InsightVisualPage extends StatelessWidget {
   if(overview){
    final assigned=v.values.where((x)=>x.en=='New referrals').firstOrNull?.value;
    final active=v.values.where((x)=>x.en=='Active cases').firstOrNull?.value;
-   final total=assigned!=null&&active!=null&&assigned>=0&&active>=0?assigned+active:null;
+   final total=assigned!=null&&active!=null&&assigned.isFinite&&active.isFinite&&assigned>=0&&active>=0?assigned+active:null;
    return Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     for(final value in values)Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:_MetricCard(
      value:value,arabic:arabic,tint:switch(value.en){'Active cases'=>_blue,'Pending proposals'=>_amber,_=>_green},
@@ -49,7 +49,7 @@ class _MetricCard extends StatelessWidget {
   final scheme=Theme.of(c).colorScheme;
   final dark=Theme.of(c).brightness==Brightness.dark;
   final accent=dark?Color.lerp(tint,Colors.white,.45)!:tint;
-  return Material(color:Color.alphaBlend(tint.withValues(alpha:dark ? .22 : .08),scheme.surface),borderRadius:BorderRadius.circular(13),elevation:1,shadowColor:const Color(0x16000000),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(13),child:Padding(padding:const EdgeInsets.all(5),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+  return Material(color:Color.alphaBlend(tint.withValues(alpha:dark ? .22 : .08),scheme.surface),borderRadius:BorderRadius.circular(13),elevation:1,shadowColor:const Color(0x16000000),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(13),child:Padding(padding:const EdgeInsets.all(5),child:LayoutBuilder(builder:(context,box)=>Center(child:FittedBox(fit:BoxFit.scaleDown,child:SizedBox(width:box.maxWidth,child:Column(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.center,children:[
    Icon(icon,size:showGraphic?22:17,color:accent),
    const SizedBox(height:2),
    Text(value.label(arabic),textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:10,fontWeight:FontWeight.w700,color:scheme.onSurface)),
@@ -68,7 +68,7 @@ class _MetricCard extends StatelessWidget {
      Text(_tr(arabic,'العدد الحالي','Current count'),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:9)),
     ],
    ],
-  ]))));
+  ]))))))));
  }
 }
 

@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_repository.dart';
 import 'package:mazraa_agent/rebuild/workspace.dart';
 import 'package:mazraa_agent/rebuild/pos.dart';
+import 'package:mazraa_agent/rebuild/insight_visuals.dart';
+import 'package:mazraa_agent/presentation/features/home_insights_data.dart';
 
 class LoginRepository extends FakeRepository {
  LoginRepository(){session=null;}
@@ -22,6 +24,16 @@ Future<void> settle(WidgetTester t)async{
  for(var i=0;i<8;i++){await t.pump(const Duration(milliseconds:100));}
 }
 void main(){
+ testWidgets('Insight charts keep chronological direction and fit compact cards',(t)async{
+  const snapshot=InsightSnapshot(headline:150,headlineAr:'إجمالي الفواتير',headlineEn:'Invoiced sales',currency:'SAR',values:[InsightValue('متوسط الفاتورة','Average invoice',75),InsightValue('مرتجعات البيع','Sales returns',10),InsightValue('عدد الفواتير','Invoice count',2)],series:[10,140],secondary:[0,10],days:['13/12','14/12']);
+  for(final arabic in [true,false]){
+   await t.pumpWidget(MaterialApp(home:Scaffold(body:Directionality(textDirection:arabic?TextDirection.rtl:TextDirection.ltr,child:Center(child:SizedBox(width:300,height:218,child:InsightVisualPage(kind:InsightKind.sales,snapshot:snapshot,arabic:arabic,onDetails:(){})))))));
+   await t.pump();
+   expect(find.byKey(const ValueKey('insight-time-chart')),findsOneWidget);
+   expect(t.getCenter(find.text('13/12')).dx,lessThan(t.getCenter(find.text('14/12')).dx));
+   expect(t.takeException(),isNull);
+  }
+ });
  for(final brightness in Brightness.values){
   testWidgets('SurfacePanel supports material ink and list interactions in ${brightness.name} mode',(t)async{
    var tapped=false,checked=false;
