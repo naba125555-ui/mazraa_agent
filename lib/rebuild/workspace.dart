@@ -9,6 +9,7 @@ import '../domain/screens.dart';
 import '../presentation/navigation.dart';
 import '../presentation/shared/scope.dart';
 import '../presentation/features/home_insights_data.dart';
+import 'insight_visuals.dart';
 import '../blueprint/connected_workspaces.dart';
 import '../blueprint/connected_extensions.dart';
 
@@ -215,8 +216,9 @@ class RebuiltInsights extends StatefulWidget{
  @override State<RebuiltInsights> createState()=>_RebuiltInsightsState();
 }
 class _RebuiltInsightsState extends State<RebuiltInsights>{
- final controller=PageController();int index=0;String signature='';final cache=<InsightKind,Future<InsightSnapshot>>{};DateTimeRange? period;
- @override void dispose(){controller.dispose();super.dispose();}
+ final controller=PageController();final tabScroll=ScrollController();final tabKeys=<InsightKind,GlobalKey>{};int index=0;String signature='';final cache=<InsightKind,Future<InsightSnapshot>>{};DateTimeRange? period;
+ @override void dispose(){controller.dispose();tabScroll.dispose();super.dispose();}
+ void reveal(InsightKind kind){WidgetsBinding.instance.addPostFrameCallback((_){final render=tabKeys[kind]?.currentContext?.findRenderObject();if(mounted&&tabScroll.hasClients&&render!=null)tabScroll.position.ensureVisible(render,alignment:.5,duration:const Duration(milliseconds:180),curve:Curves.easeOut);});}
  Future<InsightSnapshot> load(AgentApp app,InsightKind kind)=>cache.putIfAbsent(kind,()=>HomeInsightsData.load(app,kind,fromUtc:period?.start,beforeUtc:period?.end));
  Future<void> choosePeriod(BuildContext c)async{
   final now=DateTime.now().toUtc(),today=DateTime.utc(now.year,now.month,now.day),end=today.add(const Duration(days:1));
@@ -243,34 +245,51 @@ class _RebuiltInsightsState extends State<RebuiltInsights>{
   if(sig!=signature){signature=sig;cache.clear();}
   if(index>=kinds.length){index=0;WidgetsBinding.instance.addPostFrameCallback((_){if(mounted&&controller.hasClients)controller.jumpToPage(0);});}
   if(kinds.isEmpty)return const SizedBox.shrink();
-  return SurfacePanel(padding:const EdgeInsets.all(10),child:Column(children:[
+  final scheme=Theme.of(c).colorScheme, dark=Theme.of(c).brightness==Brightness.dark;
+  final selected=kinds[index];
+  final scale=MediaQuery.textScalerOf(c).scale(1).clamp(1.0,1.6).toDouble();
+  return SurfacePanel(padding:const EdgeInsets.all(9),child:Column(children:[
    if(widget.branch)...[SectionLabel(c.tr('مؤشرات الفرع','Branch indicators'),Icons.storefront_outlined),const SizedBox(height:6)],
-   SizedBox(height:38,child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:kinds.length,separatorBuilder:(_,__)=>const SizedBox(width:6),itemBuilder:(c,i)=>ChoiceChip(avatar:Icon(kinds[i].icon,size:15),label:Text(kinds[i].title(app.ar)),selected:i==index,onSelected:(_){controller.jumpToPage(i);},showCheckmark:false))),
-   const SizedBox(height:7),
-   SectionLabel(kinds[index].title(app.ar),Icons.bar_chart_outlined,action:TextButton.icon(onPressed:()=>choosePeriod(c),icon:const Icon(Icons.calendar_today_outlined,size:15),label:Text(period==null?c.tr('الفترة','Period'):'${period!.duration.inDays} ${c.tr('يوم','d')}'))),
-   SizedBox(height:kinds[index]==InsightKind.overview?104:150,child:PageView.builder(controller:controller,itemCount:kinds.length,onPageChanged:(i)=>setState(()=>index=i),itemBuilder:(c,i){
-    if(i!=index)return const SizedBox.shrink();
-    return FutureBuilder<InsightSnapshot>(future:load(app,kinds[i]),builder:(c,s){
-     if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
-     if(s.hasError)return Center(child:TextButton(onPressed:()=>setState(()=>cache.remove(kinds[i])),child:Text(c.tr('إعادة المحاولة','Retry'))));
-     final v=s.data!;
-     final values=[if(v.headline!=null)InsightValue(v.headlineAr,v.headlineEn,v.headline,unitAr:v.currency??'',unitEn:v.currency??''),...v.values].take(4).toList();
-     if(values.isEmpty)return Center(child:Text(c.tr('لا توجد مؤشرات متاحة','No available metrics')));
-     return Column(children:[
-      Expanded(child:Row(children:[for(var j=0;j<values.length;j++)Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:MetricTile(value:values[j],icon:kinds[i].icon,tint:[green,blue,amber,green][j],onTap:()=>showDetails(c,kinds[i],v))))])),
-      if(v.series.isNotEmpty)SizedBox(height:50,child:MetricBars(v.series)),
-      Text(v.period(app.ar),style:Theme.of(c).textTheme.bodySmall),
-     ]);
-    });
-   })),
-   const SizedBox(height:6),Row(mainAxisAlignment:MainAxisAlignment.center,children:[for(var i=0;i<kinds.length;i++)Container(width:i==index?12:5,height:5,margin:const EdgeInsets.symmetric(horizontal:2),decoration:BoxDecoration(color:i==index?green:Theme.of(c).colorScheme.outline,borderRadius:BorderRadius.circular(4)))]),
+   SizedBox(height:40,child:SingleChildScrollView(controller:tabScroll,scrollDirection:Axis.horizontal,child:Row(children:[
+    for(var i=0;i<kinds.length;i++)Padding(key:tabKeys.putIfAbsent(kinds[i],GlobalKey.new),padding:const EdgeInsetsDirectional.only(end:5),child:ChoiceChip(
+     avatar:Icon(kinds[i].icon,size:16,color:i==index?Colors.white:scheme.primary),
+     label:Text(kinds[i].title(app.ar),style:TextStyle(fontSize:11,fontWeight:FontWeight.w700,color:i==index?Colors.white:scheme.onSurface)),
+     selectedColor:green,backgroundColor:scheme.surface,selected:i==index,onSelected:(_){if(controller.hasClients)controller.jumpToPage(i);},showCheckmark:false)),
+   ]))),
+   const SizedBox(height:6),
+   DecoratedBox(decoration:BoxDecoration(
+    borderRadius:BorderRadius.circular(16),
+    gradient:LinearGradient(begin:Alignment.topRight,end:Alignment.bottomLeft,colors:dark?[const Color(0xff254737),scheme.surface]:[const Color(0xffe5f2e9),scheme.surface,scheme.surface])),
+    child:Padding(padding:const EdgeInsets.all(8),child:Column(children:[
+     Row(children:[
+      Icon(selected.icon,color:scheme.primary,size:23),const SizedBox(width:6),
+      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       Text(selected.title(app.ar),style:Theme.of(c).textTheme.titleMedium),
+       Text(selected.subtitle(app.ar),maxLines:2,overflow:TextOverflow.ellipsis,style:Theme.of(c).textTheme.bodySmall),
+      ])),
+      if(const [InsightKind.clinic,InsightKind.sales,InsightKind.field,InsightKind.finance,InsightKind.sync].contains(selected))
+       OutlinedButton.icon(style:OutlinedButton.styleFrom(backgroundColor:scheme.surface,minimumSize:const Size(0,36),padding:const EdgeInsets.symmetric(horizontal:8)),onPressed:()=>choosePeriod(c),icon:const Icon(Icons.calendar_today_outlined,size:15),label:Text(period==null?c.tr('الفترة','Period'):'${period!.duration.inDays} ${c.tr('يوم','d')}',style:const TextStyle(fontSize:11)))
+      else Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:5),decoration:BoxDecoration(color:scheme.surface,borderRadius:BorderRadius.circular(10)),child:Text(c.tr('الحالة الحالية','Current'),style:Theme.of(c).textTheme.bodySmall)),
+     ]),
+     const SizedBox(height:8),
+     SizedBox(height:(selected==InsightKind.overview?150:218)*scale,child:PageView.builder(controller:controller,itemCount:kinds.length,onPageChanged:(i){setState(()=>index=i);reveal(kinds[i]);},itemBuilder:(c,i){
+      if(i!=index)return const SizedBox.shrink();
+      return FutureBuilder<InsightSnapshot>(future:load(app,kinds[i]),builder:(c,s){
+       if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+       if(s.hasError)return Center(child:TextButton.icon(onPressed:()=>setState(()=>cache.remove(kinds[i])),icon:const Icon(Icons.refresh),label:Text(c.tr('إعادة المحاولة','Retry'))));
+       return InsightVisualPage(kind:kinds[i],snapshot:s.data!,arabic:app.ar,onDetails:()=>showDetails(c,kinds[i],s.data!));
+      });
+     })),
+    ]))),
+   const SizedBox(height:7),Row(mainAxisAlignment:MainAxisAlignment.center,children:[for(var i=0;i<kinds.length;i++)AnimatedContainer(duration:const Duration(milliseconds:160),width:i==index?15:5,height:5,margin:const EdgeInsets.symmetric(horizontal:2),decoration:BoxDecoration(color:i==index?green:scheme.outline,borderRadius:BorderRadius.circular(4)))]),
   ]));
  }
  void showDetails(BuildContext c,InsightKind k,InsightSnapshot v)=>showModalBottomSheet<void>(context:c,useSafeArea:true,isScrollControlled:true,builder:(m)=>FractionallySizedBox(heightFactor:.82,child:ListView(padding:const EdgeInsets.all(14),children:[
   SectionLabel(k.title(c.app.ar),k.icon),Text(v.period(c.app.ar)),const SizedBox(height:10),
   if(v.headline!=null)Text('${number(v.headline)} ${v.currency??''}',style:Theme.of(m).textTheme.headlineMedium),
   for(final a in v.values)ListTile(title:Text(a.label(c.app.ar)),trailing:Text('${number(a.value)} ${a.unit(c.app.ar)}')),
-  if(v.series.isNotEmpty)SizedBox(height:120,child:MetricBars(v.series)),
+  if(v.series.isNotEmpty||v.parts.isNotEmpty)SizedBox(height:160,child:InsightDataChart(kind:k,snapshot:v,arabic:c.app.ar)),
+  if(v.days.isNotEmpty)for(var i=0;i<v.series.length;i++)ListTile(dense:true,title:Text(i<v.days.length?v.days[i]:'${i+1}'),trailing:Text('${number(v.series[i])} ${v.currency??''}${i<v.secondary.length?' · ${number(v.secondary[i])}':''}')),
   if(v.note(c.app.ar).isNotEmpty)Text(v.note(c.app.ar)),
   if(k!=InsightKind.overview)FilledButton(onPressed:(){Navigator.pop(m);c.open(k.route);},child:Text(k.action(c.app.ar))),
  ])));

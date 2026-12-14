@@ -28,3 +28,6 @@ A backend analytics contract would need **server-side filtered aggregates** (not
 - Values missing in an authorized response render as an em dash rather than fabricated zero.
 - All actions link to documented application routes and defer to existing authorization and navigation checks.
 - Automated tests verify role filtering, lazy loading, data uncertainty and the two app locales. End-to-end staging/physical device smoothness are separate acceptance steps.
+
+## Connected redesign — real aggregate charts
+The connected app now consumes AgentInsightsController.cs contractVersion 1 through HomeInsightsData. Sales, finance and field use actual period series; clinic and pickup use returned status distributions; inventory bars explicitly avoid percentage totals because item/batch measures overlap. The overview has no historical series: it shows current counts, case-state shares only when both assigned and active counts exist, and count marks for pending proposals/open shifts. No unsupported growth or shift-total percentage is rendered. Older table above describes the legacy implementation, not the connected aggregate endpoint. The latest UI is a source revision pending CI. Live account screenshots require configured repository secrets; synthetic tests are separate.

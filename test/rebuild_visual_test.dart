@@ -10,6 +10,7 @@ import 'package:mazraa_agent/application/agent_app.dart';
 import 'package:mazraa_agent/main_connected.dart';
 import 'package:mazraa_agent/presentation/navigation.dart';
 import 'package:mazraa_agent/rebuild/workspace.dart';
+import 'package:mazraa_agent/presentation/features/home_insights_data.dart';
 import 'package:mazraa_agent/rebuild/details.dart';
 import 'package:mazraa_agent/rebuild/pos.dart';
 import 'package:mazraa_agent/rebuild/records.dart';
@@ -77,6 +78,14 @@ void main(){
     await capture(t,key,'root-${i+1}-$suffix');
    }
    t.widget<NavigationBar>(nav).onDestinationSelected!(0);await frames(t);
+   final pager=find.descendant(of:find.byType(RebuiltInsights),matching:find.byType(PageView));
+   final kinds=HomeInsightsData.available(app);
+   for(var i=1;i<kinds.length;i++){
+    t.widget<PageView>(pager).controller!.jumpToPage(i);await frames(t);
+    await capture(t,key,'insight-${kinds[i].name}-$suffix');
+    if(const [InsightKind.sales,InsightKind.finance,InsightKind.field].contains(kinds[i]))expect(find.byKey(const ValueKey('insight-time-chart')),findsOneWidget);
+   }
+   t.widget<PageView>(pager).controller!.jumpToPage(0);await frames(t);
    final screens=<(String,int?)>[
     ('H04',null),('H07',null),('H09',null),('N01',null),('N04',1),('I08',1),('T13',1),('N07',1),('P03',1),
     ('A05',1),('A08',1),('G03',1),('C02',1),('C06',1),('C12',1),('F02',1),('F06',1),('F10',1),('F12',1),

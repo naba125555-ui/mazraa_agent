@@ -173,8 +173,7 @@ abstract final class HomeInsightsData {
         : <DateTime>[];
     final labels = [
       for (final day in days)
-        (app.ar ? const ['اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت', 'أحد']
-            : const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])[day.weekday - 1],
+        '${day.day}/${day.month}',
     ];
     final periodAr = days.isEmpty ? 'الحالة الحالية' : '${days.length} أيام · UTC';
     final periodEn = days.isEmpty ? 'Current' : '${days.length} days · UTC';
@@ -209,7 +208,7 @@ abstract final class HomeInsightsData {
           value('أُغلقت خلال الفترة', 'Closed during period', 'recordedClosuresInPeriod'),
         ];
         return InsightSnapshot(headline: values[1].value, headlineAr: 'حالات نشطة', headlineEn: 'Active cases',
-          values: values, parts: values, periodAr: periodAr, periodEn: periodEn);
+          values: values, parts: _breakdown(data['casesCreatedInPeriodByCurrentStatus']), periodAr: periodAr, periodEn: periodEn);
       case InsightKind.sales:
         final totals = maps(data['totalsByCurrency']);
         final selected = totals.where((row) => row['currency'] == app.currency).firstOrNull
@@ -219,8 +218,8 @@ abstract final class HomeInsightsData {
         return InsightSnapshot(headline: selected == null ? 0 : _number(selected['gross']),
           headlineAr: 'إجمالي الفواتير', headlineEn: 'Invoiced sales',
           currency: currency, periodAr: periodAr, periodEn: periodEn, days: labels,
-          series: daily(records.where((row) => row['type'] == 'SalesInvoice').toList(), 'amount'),
-          secondary: daily(records.where((row) => row['type'] == 'SalesReturn').toList(), 'amount'),
+          series: data['daily'] is List ? daily(records.where((row) => row['type'] == 'SalesInvoice').toList(), 'amount') : const [],
+          secondary: data['daily'] is List ? daily(records.where((row) => row['type'] == 'SalesReturn').toList(), 'amount') : const [],
           values: [
             InsightValue('متوسط الفاتورة', 'Average invoice', _number(selected?['averageInvoice'])),
             InsightValue('مرتجعات البيع', 'Sales returns', selected == null ? 0 : _number(selected['salesReturns'])),
@@ -231,7 +230,7 @@ abstract final class HomeInsightsData {
       case InsightKind.field:
         final tasks = _breakdown(data['scheduledTaskStates']);
         return InsightSnapshot(headline: _number(data['completed']), headlineAr: 'زيارات مكتملة', headlineEn: 'Completed visits',
-          periodAr: periodAr, periodEn: periodEn, days: labels, series: daily(maps(data['completedByDay']), 'count'),
+          periodAr: periodAr, periodEn: periodEn, days: labels, series: data['completedByDay'] is List ? daily(maps(data['completedByDay']), 'count') : const [],
           values: [
             value('زيارات جارية بدأت في الفترة', 'Visits started in period', 'startedInPeriod'),
             InsightValue('مهام بانتظار القبول', 'Tasks awaiting acceptance',
@@ -253,8 +252,8 @@ abstract final class HomeInsightsData {
         final records = maps(data['daily']);
         return InsightSnapshot(headline: _number(data['currentBalance']), headlineAr: 'الرصيد الحالي', headlineEn: 'Current balance',
           currency: str(data['currencyCode']), periodAr: periodAr, periodEn: periodEn, days: labels,
-          series: daily(records.where((row) => row['direction'] == 'In').toList(), 'amount'),
-          secondary: daily(records.where((row) => row['direction'] == 'Out').toList(), 'amount'),
+          series: data['daily'] is List ? daily(records.where((row) => row['direction'] == 'In').toList(), 'amount') : const [],
+          secondary: data['daily'] is List ? daily(records.where((row) => row['direction'] == 'Out').toList(), 'amount') : const [],
           values: [value('تحصيل', 'Inflow', 'inflow'), value('صرف', 'Outflow', 'outflow')]);
       case InsightKind.pickup:
         final values = [
@@ -264,7 +263,7 @@ abstract final class HomeInsightsData {
           value('استثناءات', 'Exceptions', 'exceptions'),
         ];
         return InsightSnapshot(headline: _number(data['total']), headlineAr: 'إجمالي الطلبات', headlineEn: 'Total requests',
-          values: values, parts: values);
+          values: values, parts: _breakdown(data['requestsByStatus']));
       case InsightKind.auctions:
       case InsightKind.purchasing:
       case InsightKind.proposals:
