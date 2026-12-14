@@ -150,15 +150,18 @@ class ScopePanel extends StatelessWidget{
  final bool sale;
  @override Widget build(BuildContext c){
   final g=c.app.grant;
-  return SurfacePanel(child:Column(children:[
+  return SurfacePanel(padding:const EdgeInsets.all(10),child:Column(children:[
    SectionLabel(sale?c.tr('نقطة البيع','Point of sale'):c.tr('نطاق العمل الحالي','Current work scope'),sale?Icons.point_of_sale_outlined:Icons.layers_outlined,action:OutlinedButton.icon(style:OutlinedButton.styleFrom(minimumSize:const Size(0,36),padding:const EdgeInsets.symmetric(horizontal:8)),onPressed:()=>pickScope(c),icon:const Icon(Icons.swap_horiz,size:16),label:Text(c.tr('تغيير النطاق','Change')))),
-   const SizedBox(height:9),
+   const Divider(height:14),
    if(g==null)Text(c.tr('لا يوجد تفويض نشط','No active delegation'))else Row(children:[
     for(final item in [(c.tr('المؤسسة','Store'),str(g.json['storeName']).isEmpty?'#${g.store}':str(g.json['storeName']),Icons.business_outlined),(c.tr('المخزن','Warehouse'),str(g.json['warehouseName']).isEmpty?'#${g.warehouse}':str(g.json['warehouseName']),Icons.warehouse_outlined),(c.tr('الصندوق','Cashbox'),str(g.json['cashBoxName']).isEmpty?(g.cashbox==null?'—':'#${g.cashbox}'):str(g.json['cashBoxName']),Icons.account_balance_wallet_outlined)])
-    Expanded(child:Column(children:[
-     Container(padding:const EdgeInsets.all(6),decoration:BoxDecoration(color:Theme.of(c).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(9)),child:Icon(item.$3,size:19,color:Theme.of(c).colorScheme.primary)),
-     const SizedBox(height:3),Text(item.$1,style:Theme.of(c).textTheme.bodySmall),
-     Text(item.$2,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:Theme.of(c).textTheme.titleMedium)])),
+    Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Column(children:[
+     Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+      Container(padding:const EdgeInsets.all(4),decoration:BoxDecoration(color:Theme.of(c).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(8)),child:Icon(item.$3,size:17,color:Theme.of(c).colorScheme.primary)),
+      const SizedBox(width:4),Flexible(child:Text(item.$1,maxLines:1,overflow:TextOverflow.ellipsis,style:Theme.of(c).textTheme.bodySmall)),
+     ]),
+     const SizedBox(height:4),
+     Text(item.$2,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:Theme.of(c).textTheme.titleMedium)]))),
    ]),
   ]));
  }
@@ -182,16 +185,16 @@ class RebuiltWorkspace extends StatelessWidget{
    const AccountHeader(),
    Expanded(child:RefreshIndicator(onRefresh:()async{try{await app.refreshAccess();}catch(e){if(c.mounted)message(c,errorMessage(c,e));}},child:ListView(physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.all(10),children:[
     if(section==0)...[
-     const ScopePanel(),const SizedBox(height:10),const RebuiltInsights(),const SizedBox(height:10),
-     const FollowUpPanel(),const SizedBox(height:10),
+     const ScopePanel(),const SizedBox(height:8),const RebuiltInsights(),const SizedBox(height:8),
+     const FollowUpPanel(),const SizedBox(height:8),
      SurfacePanel(child:Column(children:[SectionLabel(c.tr('الإجراءات السريعة','Quick actions'),Icons.bolt_outlined,action:TextButton(onPressed:()=>showModalBottomSheet<void>(context:c,isScrollControlled:true,useSafeArea:true,builder:(m)=>FractionallySizedBox(heightFactor:.75,child:ListView(padding:const EdgeInsets.all(12),children:[SectionLabel(c.tr('جميع الإجراءات السريعة','All quick actions'),Icons.bolt_outlined),const SizedBox(height:12),ActionGrid([...branchActions,...auctionActions,...medicalActions,syncAction],columns:3,onOpen:(route){Navigator.pop(m);c.open(route);})]))),child:Text(c.tr('الكل','All')))),ActionGrid([branchActions[0],auctionActions[1],branchActions[2],medicalActions[0],medicalActions[2],branchActions[7],branchActions[9],branchActions[12]])])),
      const SizedBox(height:10),const SyncStrip(),
     ]else if(section==1)...[
      const ScopePanel(),const SizedBox(height:10),
      if(app.grant==null)SurfacePanel(child:Column(children:[const Icon(Icons.lock_outline,size:48,color:green),Text(c.tr('اختر تفويضًا نشطًا لعرض خدمات الفرع.','Select an active delegation to access branch services.'),textAlign:TextAlign.center),FilledButton(onPressed:()=>pickScope(c),child:Text(c.tr('اختيار نطاق العمل','Choose scope')))]))
      else...[
-      SurfacePanel(child:Column(children:[SectionLabel(c.tr('إدارة الفرع','Branch management'),Icons.storefront_outlined),const SizedBox(height:10),const ActionGrid(branchActions,columns:3)])),
-      const SizedBox(height:10),const RebuiltInsights(),
+      const RebuiltInsights(branch:true),const SizedBox(height:8),
+      SurfacePanel(child:Column(children:[SectionLabel(c.tr('عمليات الفرع','Branch operations'),Icons.storefront_outlined),const SizedBox(height:8),const ActionGrid(branchActions,columns:4)])),
      ],
     ]else if(section==2)...[
      const ScopePanel(),const SizedBox(height:10),SurfacePanel(child:Column(children:[SectionLabel(c.tr('إدارة المزادات','Auctions'),Icons.gavel_outlined),const SizedBox(height:12),const ActionGrid(auctionActions,columns:2),if(!app.allows(Cap.auction))Text(c.tr('لا يوجد تفويض مزادات في النطاق الحالي.','No auction authorization in this scope.'))])),
@@ -207,7 +210,8 @@ class RebuiltWorkspace extends StatelessWidget{
  }
 }
 class RebuiltInsights extends StatefulWidget{
- const RebuiltInsights({super.key});
+ const RebuiltInsights({super.key,this.branch=false});
+ final bool branch;
  @override State<RebuiltInsights> createState()=>_RebuiltInsightsState();
 }
 class _RebuiltInsightsState extends State<RebuiltInsights>{
@@ -233,16 +237,18 @@ class _RebuiltInsightsState extends State<RebuiltInsights>{
   setState((){period=range;cache.clear();});
  }
  @override Widget build(BuildContext c){
-  final app=c.app,kinds=HomeInsightsData.available(app);
+  final app=c.app,available=HomeInsightsData.available(c.app);
+  final kinds=widget.branch?[for(final k in [InsightKind.inventory,InsightKind.sales,InsightKind.finance,InsightKind.pickup,InsightKind.purchasing])if(available.contains(k))k]:available;
   final sig='${app.scopeRevision}:${app.revision}:${app.refreshTick}:${app.language}';
   if(sig!=signature){signature=sig;cache.clear();}
   if(index>=kinds.length){index=0;WidgetsBinding.instance.addPostFrameCallback((_){if(mounted&&controller.hasClients)controller.jumpToPage(0);});}
   if(kinds.isEmpty)return const SizedBox.shrink();
-  return SurfacePanel(child:Column(children:[
-   SizedBox(height:42,child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:kinds.length,separatorBuilder:(_,__)=>const SizedBox(width:6),itemBuilder:(c,i)=>ChoiceChip(avatar:Icon(kinds[i].icon,size:15),label:Text(kinds[i].title(app.ar)),selected:i==index,onSelected:(_){controller.jumpToPage(i);},showCheckmark:false))),
+  return SurfacePanel(padding:const EdgeInsets.all(10),child:Column(children:[
+   if(widget.branch)...[SectionLabel(c.tr('مؤشرات الفرع','Branch indicators'),Icons.storefront_outlined),const SizedBox(height:6)],
+   SizedBox(height:38,child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:kinds.length,separatorBuilder:(_,__)=>const SizedBox(width:6),itemBuilder:(c,i)=>ChoiceChip(avatar:Icon(kinds[i].icon,size:15),label:Text(kinds[i].title(app.ar)),selected:i==index,onSelected:(_){controller.jumpToPage(i);},showCheckmark:false))),
    const SizedBox(height:7),
    SectionLabel(kinds[index].title(app.ar),Icons.bar_chart_outlined,action:TextButton.icon(onPressed:()=>choosePeriod(c),icon:const Icon(Icons.calendar_today_outlined,size:15),label:Text(period==null?c.tr('الفترة','Period'):'${period!.duration.inDays} ${c.tr('يوم','d')}'))),
-   SizedBox(height:150,child:PageView.builder(controller:controller,itemCount:kinds.length,onPageChanged:(i)=>setState(()=>index=i),itemBuilder:(c,i){
+   SizedBox(height:kinds[index]==InsightKind.overview?104:150,child:PageView.builder(controller:controller,itemCount:kinds.length,onPageChanged:(i)=>setState(()=>index=i),itemBuilder:(c,i){
     if(i!=index)return const SizedBox.shrink();
     return FutureBuilder<InsightSnapshot>(future:load(app,kinds[i]),builder:(c,s){
      if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
@@ -273,8 +279,8 @@ class MetricTile extends StatelessWidget{
  const MetricTile({super.key,required this.value,required this.icon,required this.tint,required this.onTap});
  final InsightValue value;final IconData icon;final Color tint;final VoidCallback onTap;
  @override Widget build(BuildContext c)=>Material(color:tint.withValues(alpha:.10),borderRadius:BorderRadius.circular(10),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(10),child:Padding(padding:const EdgeInsets.all(5),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
-  Icon(icon,color:tint,size:22),const SizedBox(height:5),Text(value.label(c.app.ar),textAlign:TextAlign.center,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w600)),
-  const SizedBox(height:5),FittedBox(fit:BoxFit.scaleDown,child:Text(number(value.value),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w800))),if(value.unit(c.app.ar).isNotEmpty)Text(value.unit(c.app.ar),style:const TextStyle(fontSize:10)),
+  Icon(icon,color:tint,size:18),const SizedBox(height:2),Text(value.label(c.app.ar),textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w600)),
+  const SizedBox(height:2),FittedBox(fit:BoxFit.scaleDown,child:Text(number(value.value),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w800))),if(value.unit(c.app.ar).isNotEmpty)Text(value.unit(c.app.ar),style:const TextStyle(fontSize:10)),
  ]))));
 }
 class MetricBars extends StatelessWidget{
@@ -291,15 +297,19 @@ class FollowUpPanel extends StatelessWidget{
    if(app.allows(Cap.inventory))('G01','مقترحات بانتظار المراجعة','Pending proposals',Icons.lightbulb_outline,summary['pendingProposals'],amber),
    if(app.allows(Cap.cash))('W-cash','ورديات مفتوحة','Open shifts',Icons.account_balance_wallet_outlined,summary['openShifts'],green),
   ];
-  return SurfacePanel(child:Column(children:[SectionLabel(c.tr('تحتاج إلى متابعة','Needs attention'),Icons.checklist_rounded),
+  return SurfacePanel(padding:const EdgeInsets.all(10),child:Column(children:[SectionLabel(c.tr('تحتاج إلى متابعة','Needs attention'),Icons.checklist_rounded),
    Text(c.tr('ملخص أعمال الحساب','Account-wide work summary'),style:Theme.of(c).textTheme.bodySmall),
-   const SizedBox(height:8),
-   for(final e in entries)ListTile(dense:true,contentPadding:EdgeInsets.zero,
-    leading:Container(padding:const EdgeInsets.all(8),decoration:BoxDecoration(color:e.$6.withValues(alpha:.12),borderRadius:BorderRadius.circular(10)),child:Icon(e.$4,color:e.$6,size:20)),
-    title:Text(c.tr(e.$2,e.$3)),trailing:Row(mainAxisSize:MainAxisSize.min,children:[
-     Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:4),decoration:BoxDecoration(color:Theme.of(c).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(20)),child:Text(e.$5==null?'—':str(e.$5),style:Theme.of(c).textTheme.titleMedium)),
+   const SizedBox(height:4),
+   for(var i=0;i<entries.length;i++)...[
+    if(i>0)const Divider(height:1),
+    InkWell(borderRadius:BorderRadius.circular(8),onTap:()=>c.open(entries[i].$1),child:Padding(padding:const EdgeInsets.symmetric(vertical:5,horizontal:2),child:Row(children:[
+     Container(padding:const EdgeInsets.all(6),decoration:BoxDecoration(color:entries[i].$6.withValues(alpha:.12),borderRadius:BorderRadius.circular(9)),child:Icon(entries[i].$4,color:entries[i].$6,size:19)),
+     const SizedBox(width:8),
+     Expanded(child:Text(c.tr(entries[i].$2,entries[i].$3),style:Theme.of(c).textTheme.bodyMedium)),
+     Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:3),decoration:BoxDecoration(color:Theme.of(c).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(20)),child:Text(entries[i].$5==null?'—':str(entries[i].$5),style:Theme.of(c).textTheme.titleMedium)),
      const SizedBox(width:4),const Icon(Icons.chevron_right,size:17),
-    ]),onTap:()=>c.open(e.$1)),
+    ]))),
+   ],
    if(entries.isEmpty)Text(c.tr('لا توجد خدمات متابعة مخولة','No authorized follow-up services')),
   ]));
  }
@@ -343,7 +353,7 @@ class _RebuiltNotificationsState extends State<RebuiltNotifications>{
      OutlinedButton.icon(onPressed:busy||unread==0?null:()async{setState(()=>busy=true);try{await c.app.repo.write('POST','/api/notifications/mark-all-read',{});if(mounted)await reload();}catch(e){if(mounted)message(c,errorMessage(c,e));}finally{if(mounted)setState(()=>busy=false);}},icon:const Icon(Icons.done_all),label:Text(c.tr('تحديد الكل كمقروء','Mark all read'))),
     ])),
     if(list.isEmpty)Padding(padding:const EdgeInsets.all(40),child:Center(child:Text(c.tr('لا توجد إشعارات','No notifications')))),
-    for(final n in list)Padding(padding:const EdgeInsets.only(top:8),child:SurfacePanel(child:ListTile(contentPadding:EdgeInsets.zero,leading:CircleAvatar(backgroundColor:green.withValues(alpha:.1),child:const Icon(Icons.notifications_none,color:green)),title:Text(str(n['title']),style:Theme.of(c).textTheme.titleMedium),subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(str(n['body'])),Text(dateText(n['createdAt']),style:Theme.of(c).textTheme.bodySmall)]),trailing:n['isRead']==true?null:const Icon(Icons.circle,color:green,size:9),onTap:busy?null:()async{
+    for(final n in list)Padding(padding:const EdgeInsets.only(top:6),child:SurfacePanel(padding:const EdgeInsets.symmetric(horizontal:10,vertical:4),child:ListTile(dense:true,contentPadding:EdgeInsets.zero,leading:CircleAvatar(backgroundColor:green.withValues(alpha:.1),child:const Icon(Icons.notifications_none,color:green)),title:Text(str(n['title']),style:Theme.of(c).textTheme.titleMedium),subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(str(n['body'])),Text(dateText(n['createdAt']),style:Theme.of(c).textTheme.bodySmall)]),trailing:n['isRead']==true?null:const Icon(Icons.circle,color:green,size:9),onTap:busy?null:()async{
      setState(()=>busy=true);
      try{if(n['isRead']!=true)await c.app.repo.write('POST','/api/notifications/mark-read',[n['id']]);if(!mounted)return;await reload();
       Json details=obj(n['data']);if(n['dataJson'] is String){try{details=obj(jsonDecode(n['dataJson']));}catch(_){}}

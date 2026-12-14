@@ -27,3 +27,6 @@ Original home, cashier, cart and synchronization image files were recovered from
 
 ## Second reference-driven revision
 The previous CI run passed (49398251670), with 52 synthetic images. Inspection found the Flutter test engine rendered text/icons as glyph boxes. This revision explicitly loads the shipped fonts in the capture harness, adds non-production notification and catalog fixtures and cart/sync captures, and aligns the insight tabs and sync summary without inventing server metrics. Screenshot fidelity and new layout are pending CI verification. The live account capture was skipped because secrets were incomplete.
+
+## Third reference-driven revision
+Run 49400432811 passed all five functional tests and two visual modes. The downloaded archive contains 58 PNGs, all 1440×3088. Visual inspection confirms actual text and icon glyphs are rendered. The next source revision compacts the home/scope/follow-up cards, prioritizes authorized branch-scoped insight categories before actions, and tightens notification rows. No server contract changes. Visual acceptance remains pending a new capture and direct comparison; actual account capture remains unconfigured.
