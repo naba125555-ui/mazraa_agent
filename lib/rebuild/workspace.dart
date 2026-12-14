@@ -239,8 +239,10 @@ class _RebuiltInsightsState extends State<RebuiltInsights>{
   if(index>=kinds.length){index=0;WidgetsBinding.instance.addPostFrameCallback((_){if(mounted&&controller.hasClients)controller.jumpToPage(0);});}
   if(kinds.isEmpty)return const SizedBox.shrink();
   return SurfacePanel(child:Column(children:[
+   SizedBox(height:42,child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:kinds.length,separatorBuilder:(_,__)=>const SizedBox(width:6),itemBuilder:(c,i)=>ChoiceChip(avatar:Icon(kinds[i].icon,size:15),label:Text(kinds[i].title(app.ar)),selected:i==index,onSelected:(_){controller.jumpToPage(i);},showCheckmark:false))),
+   const SizedBox(height:7),
    SectionLabel(kinds[index].title(app.ar),Icons.bar_chart_outlined,action:TextButton.icon(onPressed:()=>choosePeriod(c),icon:const Icon(Icons.calendar_today_outlined,size:15),label:Text(period==null?c.tr('الفترة','Period'):'${period!.duration.inDays} ${c.tr('يوم','d')}'))),
-   SizedBox(height:177,child:PageView.builder(controller:controller,itemCount:kinds.length,onPageChanged:(i)=>setState(()=>index=i),itemBuilder:(c,i){
+   SizedBox(height:150,child:PageView.builder(controller:controller,itemCount:kinds.length,onPageChanged:(i)=>setState(()=>index=i),itemBuilder:(c,i){
     if(i!=index)return const SizedBox.shrink();
     return FutureBuilder<InsightSnapshot>(future:load(app,kinds[i]),builder:(c,s){
      if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
@@ -250,12 +252,12 @@ class _RebuiltInsightsState extends State<RebuiltInsights>{
      if(values.isEmpty)return Center(child:Text(c.tr('لا توجد مؤشرات متاحة','No available metrics')));
      return Column(children:[
       Expanded(child:Row(children:[for(var j=0;j<values.length;j++)Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:MetricTile(value:values[j],icon:kinds[i].icon,tint:[green,blue,amber,green][j],onTap:()=>showDetails(c,kinds[i],v))))])),
-      if(v.series.isNotEmpty)SizedBox(height:32,child:MetricBars(v.series)),
+      if(v.series.isNotEmpty)SizedBox(height:50,child:MetricBars(v.series)),
       Text(v.period(app.ar),style:Theme.of(c).textTheme.bodySmall),
      ]);
     });
    })),
-   Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[IconButton(onPressed:index==0?null:()=>controller.previousPage(duration:const Duration(milliseconds:220),curve:Curves.easeOut),icon:const Icon(Icons.chevron_left)),Row(children:[for(var i=0;i<kinds.length;i++)Container(width:i==index?12:5,height:5,margin:const EdgeInsets.symmetric(horizontal:2),decoration:BoxDecoration(color:i==index?green:Theme.of(c).colorScheme.outline,borderRadius:BorderRadius.circular(4)))]),IconButton(onPressed:index+1>=kinds.length?null:()=>controller.nextPage(duration:const Duration(milliseconds:220),curve:Curves.easeOut),icon:const Icon(Icons.chevron_right))]),
+   const SizedBox(height:6),Row(mainAxisAlignment:MainAxisAlignment.center,children:[for(var i=0;i<kinds.length;i++)Container(width:i==index?12:5,height:5,margin:const EdgeInsets.symmetric(horizontal:2),decoration:BoxDecoration(color:i==index?green:Theme.of(c).colorScheme.outline,borderRadius:BorderRadius.circular(4)))]),
   ]));
  }
  void showDetails(BuildContext c,InsightKind k,InsightSnapshot v)=>showModalBottomSheet<void>(context:c,useSafeArea:true,isScrollControlled:true,builder:(m)=>FractionallySizedBox(heightFactor:.82,child:ListView(padding:const EdgeInsets.all(14),children:[
@@ -292,7 +294,12 @@ class FollowUpPanel extends StatelessWidget{
   return SurfacePanel(child:Column(children:[SectionLabel(c.tr('تحتاج إلى متابعة','Needs attention'),Icons.checklist_rounded),
    Text(c.tr('ملخص أعمال الحساب','Account-wide work summary'),style:Theme.of(c).textTheme.bodySmall),
    const SizedBox(height:8),
-   for(final e in entries)ListTile(dense:true,contentPadding:EdgeInsets.zero,leading:Icon(e.$4,color:e.$6),title:Text(c.tr(e.$2,e.$3)),trailing:Text(e.$5==null?'—':str(e.$5),style:Theme.of(c).textTheme.titleMedium),onTap:()=>c.open(e.$1)),
+   for(final e in entries)ListTile(dense:true,contentPadding:EdgeInsets.zero,
+    leading:Container(padding:const EdgeInsets.all(8),decoration:BoxDecoration(color:e.$6.withValues(alpha:.12),borderRadius:BorderRadius.circular(10)),child:Icon(e.$4,color:e.$6,size:20)),
+    title:Text(c.tr(e.$2,e.$3)),trailing:Row(mainAxisSize:MainAxisSize.min,children:[
+     Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:4),decoration:BoxDecoration(color:Theme.of(c).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(20)),child:Text(e.$5==null?'—':str(e.$5),style:Theme.of(c).textTheme.titleMedium)),
+     const SizedBox(width:4),const Icon(Icons.chevron_right,size:17),
+    ]),onTap:()=>c.open(e.$1)),
    if(entries.isEmpty)Text(c.tr('لا توجد خدمات متابعة مخولة','No authorized follow-up services')),
   ]));
  }
@@ -365,7 +372,16 @@ class _RebuiltSyncState extends State<RebuiltSync>{
     if(busy)return;setState(()=>busy=true);try{await action();}catch(e){if(mounted)message(c,errorMessage(c,e));}finally{if(mounted)setState((){busy=false;future=load();});}
    }
    return ListView(padding:const EdgeInsets.all(10),children:[
-    SurfacePanel(child:Column(children:[SectionLabel(c.tr('المزامنة والحالة','Sync & status'),Icons.sync),const SizedBox(height:8),Row(children:[Expanded(child:Text('${c.tr('مسودات محلية','Drafts')}: ${notes.length}')),Expanded(child:Text('${c.tr('بانتظار التأكيد','Unconfirmed')}: ${pending.length}'))])])),
+    SurfacePanel(child:Column(children:[
+     SectionLabel(c.tr('العمليات غير المحسومة والمزامنة','Unconfirmed operations & sync'),Icons.sync),
+     const SizedBox(height:6),Text(c.tr('المسودات المحلية والتحقق من العمليات المرسلة','Local drafts and verification of submitted operations'),style:Theme.of(c).textTheme.bodySmall),
+     const SizedBox(height:12),Row(children:[
+      for(final item in [(c.tr('مسودات محلية','Local drafts'),notes.length,Icons.edit_note,green),(c.tr('بانتظار التأكيد','Unconfirmed'),pending.length,Icons.fact_check_outlined,amber)])
+       Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:item.$4.withValues(alpha:.09),borderRadius:BorderRadius.circular(12)),child:Column(children:[Icon(item.$3,color:item.$4),const SizedBox(height:4),Text('${item.$2}',style:Theme.of(c).textTheme.headlineSmall),Text(item.$1,textAlign:TextAlign.center,style:Theme.of(c).textTheme.bodySmall)])))),
+     ]),
+     const SizedBox(height:8),
+     OutlinedButton.icon(onPressed:busy?null:()=>run(app.refreshAccess),icon:const Icon(Icons.refresh),label:Text(c.tr('تحديث حالة الاتصال والبيانات','Refresh access and data'))),
+    ])),
     const SizedBox(height:10),SurfacePanel(child:Column(children:[SectionLabel(c.tr('المسودات السريرية المحلية','Local clinical drafts'),Icons.description_outlined),for(final n in notes)ListTile(title:Text('#${n['caseId']}'),subtitle:Text(str(n['body'])),trailing:TextButton(onPressed:busy?null:()=>run(()async{final yes=await showDialog<bool>(context:c,builder:(m)=>AlertDialog(title:Text(c.tr('حذف المسودة؟','Delete draft?')),actions:[TextButton(onPressed:()=>Navigator.pop(m,false),child:Text(c.tr('إلغاء','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(m,true),child:Text(c.tr('حذف','Delete')))]));if(yes==true)await app.deleteNote(str(n['requestId']));}),child:Text(c.tr('حذف','Delete')))),if(notes.isNotEmpty&&app.access.doctor)FilledButton(onPressed:busy?null:()=>run(app.syncNotes),child:Text(c.tr('مزامنة المسودات','Sync drafts')))])),
     const SizedBox(height:10),SurfacePanel(child:Column(children:[SectionLabel(c.tr('عمليات بانتظار التأكيد','Unconfirmed operations'),Icons.fact_check_outlined),for(final op in pending)Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[ListTile(title:Text(str(op['title'])),subtitle:Text(dateText(op['createdAt']))),Row(children:[Expanded(child:OutlinedButton(onPressed:busy?null:()=>run(()async{final result=await app.commandStatus(str(op['id']));if(c.mounted)await showDialog<void>(context:c,builder:(m)=>AlertDialog(title:Text(c.tr('نتيجة العملية','Operation result')),content:SelectableText(jsonEncode(result)),actions:[TextButton(onPressed:()=>Navigator.pop(m),child:Text(c.tr('إغلاق','Close')))]));}),child:Text(c.tr('فحص النتيجة','Check result')))),const SizedBox(width:6),Expanded(child:OutlinedButton(onPressed:busy?null:()=>run(()async{await app.retry(op);}),child:Text(c.tr('إعادة نفس العملية','Retry same operation'))))])]),if(pending.isEmpty)Text(c.tr('لا توجد عمليات معلقة','No unconfirmed operations'))])),
    ]);

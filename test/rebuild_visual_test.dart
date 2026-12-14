@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter/services.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -31,13 +33,40 @@ Future<void> capture(WidgetTester t,GlobalKey key,String file)async{
   }finally{image.dispose();}
  });
 }
+Future<void> loadVisualFonts() async {
+ final families=<String,List<String>>{
+  'IBM Plex Sans Arabic':['assets/fonts/IBMPlexSansArabic-Regular.ttf','assets/fonts/IBMPlexSansArabic-Medium.ttf','assets/fonts/IBMPlexSansArabic-Bold.ttf'],
+  'Inter':['assets/fonts/Inter.ttf'],
+ };
+ for(final family in families.entries){
+  final loader=FontLoader(family.key);
+  for(final path in family.value){
+   loader.addFont(File(path).readAsBytes().then(ByteData.sublistView));
+  }
+  await loader.load();
+ }
+ final icons=FontLoader('MaterialIcons');
+ final sdk=Platform.environment['FLUTTER_ROOT'];
+ final file=sdk==null?null:File('$sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+ icons.addFont(file!=null&&file.existsSync()?file.readAsBytes().then(ByteData.sublistView):rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+ await icons.load();
+}
 void main(){
+ TestWidgetsFlutterBinding.ensureInitialized();
+ setUpAll(loadVisualFonts);
  for(final mode in [('ar','light'),('en','dark')]){
   testWidgets('S23 Ultra fixture screens ${mode.$1}-${mode.$2}',(t)async{
    SharedPreferences.setMockInitialValues({'connected.intro':true});
    final repo=FakeRepository(),app=AgentApp(repo),key=GlobalKey();
    t.view.physicalSize=const Size(450,965);t.view.devicePixelRatio=1;
    addTearDown(t.view.resetPhysicalSize);addTearDown(t.view.resetDevicePixelRatio);
+   // Only the visual harness uses this larger synthetic catalog. No live writes.
+   repo.responses['/api/agent/directory/sale-stock']={'items':[
+    for(var i=1;i<=9;i++) {...FakeRepository.stock,'id':i,'productVariantId':i,'name':mode.$1=='ar'?['علف تسمين','مستلزمات النحل','سماد زراعي','مطهر بيطري','قفازات فحص','عبوة رش','أدوات زراعية','مكمل غذائي','سرنجة بيطرية'][i-1]:'Fixture item $i','sku':'TEST-$i','unit':mode.$1=='ar'?'عبوة':'Box','unitPrice':25.0*i},
+   ],'hasMore':false};
+   repo.responses['/api/notifications']=[
+    for(var i=1;i<=5;i++) {'id':i,'title':mode.$1=='ar'?['استشارة تحتاج متابعة','طلب تغذية المخزون','تذكير بزيارة ميدانية','مزاد بانتظار المراجعة','تم استلام تحويل'][i-1]:'Fixture notification $i','body':mode.$1=='ar'?'إشعار تجريبي لاختبار عرض القائمة':'Synthetic notification for visual verification','isRead':i>2,'createdAt':DateTime.utc(2026,12,14,10-i).toIso8601String()},
+   ];
    await app.initialize();await app.preferences(language:mode.$1,theme:mode.$2);
    await t.pumpWidget(RepaintBoundary(key:key,child:ConnectedAgent(app:app)));await frames(t);
    final suffix='${mode.$1}-${mode.$2}';
@@ -49,7 +78,7 @@ void main(){
    }
    t.widget<NavigationBar>(nav).onDestinationSelected!(0);await frames(t);
    final screens=<(String,int?)>[
-    ('H04',null),('H07',null),('N01',null),('N04',1),('I08',1),('T13',1),('N07',1),('P03',1),
+    ('H04',null),('H07',null),('H09',null),('N01',null),('N04',1),('I08',1),('T13',1),('N07',1),('P03',1),
     ('A05',1),('A08',1),('G03',1),('C02',1),('C06',1),('C12',1),('F02',1),('F06',1),('F10',1),('F12',1),
     ('I02',1),('T07',1),('T02',null),
    ];
@@ -60,9 +89,20 @@ void main(){
      expect(find.byType(RebuiltWorkflowPage),findsOneWidget,reason:s.$1);
     }else if(s.$1=='T02'){expect(find.byType(RebuiltPos),findsOneWidget);}
     else if(s.$1=='H07'){expect(find.byType(RebuiltNotifications),findsOneWidget);}
+    else if(s.$1=='H09'){expect(find.byType(RebuiltSync),findsOneWidget);}
     else{expect(find.byType(RebuiltRecordPage),findsOneWidget,reason:s.$1);}
     await capture(t,key,'${s.$1}-$suffix');
-    final page=find.byType(RebuiltWorkflowPage).evaluate().isNotEmpty?find.byType(RebuiltWorkflowPage):s.$1=='T02'?find.byType(RebuiltPos):s.$1=='H07'?find.byType(RebuiltNotifications):find.byType(RebuiltRecordPage);
+    if(s.$1=='T02'){
+     await t.tap(find.byKey(const ValueKey('new-pos-item-1')));await frames(t);
+     await t.tap(find.byKey(const ValueKey('new-pos-item-2')));await frames(t);
+     await t.tap(find.byKey(const ValueKey('pos-open-cart')));await frames(t);
+     await capture(t,key,'T02-cart-$suffix');
+     await t.tap(find.byKey(const ValueKey('pos-clear-cart')));await frames(t);
+     await capture(t,key,'T02-clear-confirmation-$suffix');
+     Navigator.of(t.element(find.byType(AlertDialog))).pop(false);await frames(t);
+     Navigator.of(t.element(find.byKey(const ValueKey('pos-clear-cart')))).pop();await frames(t);
+    }
+    final page=find.byType(RebuiltWorkflowPage).evaluate().isNotEmpty?find.byType(RebuiltWorkflowPage):s.$1=='T02'?find.byType(RebuiltPos):s.$1=='H07'?find.byType(RebuiltNotifications):s.$1=='H09'?find.byType(RebuiltSync):find.byType(RebuiltRecordPage);
     Navigator.of(t.element(page)).pop();await frames(t);
    }
    expect(repo.writes,isEmpty);

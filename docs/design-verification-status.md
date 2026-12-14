@@ -24,3 +24,6 @@ Scope: 110 design references, not 110 separate routes. Status is implementation 
 
 ## First reference-driven revision
 Original home, cashier, cart and synchronization image files were recovered from the prior design session. This revision uses their visible shared header hierarchy, compact three-column cashier grid at wider phone widths, selected quantity badges, summary of real cart quantities and estimated total, and confirmation before clearing the cart. The original mockup sample counts, prices, product images, names and unsupported favorite/category controls are not hardcoded. The synchronization screen remains pending detailed visual revision. This is source-level alignment only, not a rendered pixel comparison or acceptance result.
+
+## Second reference-driven revision
+The previous CI run passed (49398251670), with 52 synthetic images. Inspection found the Flutter test engine rendered text/icons as glyph boxes. This revision explicitly loads the shipped fonts in the capture harness, adds non-production notification and catalog fixtures and cart/sync captures, and aligns the insight tabs and sync summary without inventing server metrics. Screenshot fidelity and new layout are pending CI verification. The live account capture was skipped because secrets were incomplete.
